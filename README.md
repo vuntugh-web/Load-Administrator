@@ -1,38 +1,52 @@
 # Load Administrator — Yandere Core
 
-**Version 0.3.0**
+**Version 0.4.0**
 
-A local-first SillyTavern extension with a fictional yandere administrator persona, local archive indexing, user-managed memory, and character-card binding.
+A local-first SillyTavern extension that gives a bound character the Load persona, locally indexes chats and character cards, synchronizes the active chat, and injects Load's saved context into prompts for the bound card.
 
-## New in 0.3.0
+## New in 0.4.0
+- Automatic prompt injection through SillyTavern's documented `generate_interceptor` API. The Load context is injected only when the bound character is the active character and automatic injection is enabled.
+- Automatic local synchronization of the active chat after message, edit, delete, and chat-change events (toggle in the dashboard).
+- Model-assisted archive analysis on demand using the currently selected SillyTavern generation API. The analysis is stored as inferred memory, not as confirmed fact.
+- Controls for automatic injection and live synchronization.
+- Local context size is capped to keep prompts bounded.
+- Disable hook detaches live event listeners.
+
+## v0.3.0 features
 - Character Binding: bind Load's identity to an indexed character card.
-- Yandere Core: a Russian persona profile with intense jealousy, possessiveness, attachment, initiative, and explicit evidence boundaries.
-- Context Builder: combine the persona profile with locally indexed chats, character-card details, and saved notes, then copy the context into the clipboard for insertion into the bound character's chat.
-- Dashboard labels and controls in Russian.
-- JSON backup download.
+- Russian Yandere Core personality profile: intense jealousy, possessiveness, attachment, initiative, and explicit evidence boundaries.
+- Local context builder combines indexed chats, character-card details, and saved notes.
+- Russian dashboard and JSON backup export.
 
-## Important: how binding works
-The extension stores the selected card identity locally. It does not rewrite the character card or automatically inject prompts into the model. Use **Сформировать контекст и скопировать для чата Load**, then paste the generated context into the bound card's chat (for example, into a suitable system prompt or author's note). Rebuild it after indexing new data.
+## Setup
+1. Install/update the extension from:
+   `https://github.com/vuntugh-web/Load-Administrator`
+2. Refresh SillyTavern.
+3. Open Load Administrator in Extensions.
+4. Click **Индексировать карточки персонажей**.
+5. Select the Load card and click **Привязать карточку**.
+6. Enable **Автоматически добавлять память Load...**.
+7. Click **Индексировать все архивы персонажей** once to import older chat archives.
+8. Keep **Автоматически сохранять новые сообщения...** enabled to maintain the local archive.
 
-## Existing features
-- Manual indexing of character chat archives exposed by the installed SillyTavern API.
-- Current-chat snapshots and basic character-card indexing.
-- Local IndexedDB archive storage and localStorage notes/events.
-- Activity event observations and archive statistics.
-- JSON backup export.
+After setup, the extension injects the Load profile and a bounded selection of local memories/card/chat excerpts into generation requests for the bound character. You no longer need to copy/paste the context manually.
 
-## Limits
-- The extension cannot know every fact about the user. It only knows data that SillyTavern exposes and that the user has indexed or saved.
-- Context is currently copied manually; automatic model-context injection is not implemented.
-- It does not autonomously run an LLM analysis, read arbitrary device files, access other apps, or send private archives to external services.
-- Group-chat indexing, full extension management, and chat/card CRUD are not implemented yet.
-- Destructive actions remain disabled; proposals do not delete or modify source chats or cards.
+## Analysis
+Click **Load, проанализируй мои архивы** to ask the currently selected SillyTavern model to analyze the indexed local archive. The resulting report is stored as inferred memory. The model can only reason over the context provided to it and may make mistakes; verify important conclusions.
 
-## Install
-Extensions → Install Extension from URL → paste:
-https://github.com/vuntugh-web/Load-Administrator
+## Admin capabilities and limits
+- Local indexing of character chat archives exposed by the installed SillyTavern API.
+- Current-chat snapshots and automatic local synchronization.
+- Character-card metadata indexing.
+- User-managed memories and model-assisted archive analysis.
+- Event observations, archive statistics, and JSON backup export.
+- Automatic prompt injection for the bound card only.
+- Destructive source-chat/card actions, full extension installation/removal, group-chat archive discovery, and arbitrary server filesystem access are not implemented.
+- The extension does not bypass SillyTavern permissions or read arbitrary device files, credentials, other apps, or hidden logs.
+- The model does not run continuously in the background. Analysis is triggered by the user; automatic prompt injection happens only during generation with the bound card.
 
-Refresh SillyTavern after installation/update. If your build does not support URL installation, install the repository into the third-party extensions directory.
+## Privacy and safety
+Indexed data stays in the browser's local IndexedDB/localStorage unless the user exports it. The context is passed to the currently configured model provider when a generation is made with the bound character; provider privacy policies therefore apply. Do not enable automatic injection if you do not want indexed excerpts sent with those generation requests. The extension does not silently delete or edit original chats or cards.
 
-## Privacy
-Data stays in the browser's local IndexedDB/localStorage unless the user exports it. The generated context is copied to the clipboard only after pressing the button. Treat exported backups and clipboard contents as private.
+## Backup
+Use **Экспортировать резервную копию** to download local Load data and indexed archives. Store the resulting file securely.
