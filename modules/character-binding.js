@@ -30,7 +30,7 @@ export function createCharacterBinding(storage, archiveDb, capabilities=null, pr
         const b=get(),d=storage.get(),chats=await archiveDb.all();
         const liveContext=globalThis.SillyTavern?.getContext?.()||tavernContext;
         const activeMessages=Array.isArray(liveContext?.chat)?liveContext.chat.map((m,index)=>({index,author:String(m?.name||(m?.is_user?'Пользователь':'Персонаж')),isUser:Boolean(m?.is_user),isSystem:Boolean(m?.is_system),text:String(m?.mes||'').slice(0,280)})).slice(-24):[];
-        const activeChatContext=activeMessages.length?'ТЕКУЩИЙ ОТКРЫТЫЙ ЧАТ (индексы точны для инструмента deleteMessage):\\n'+activeMessages.map(m=>'['+m.index+'] '+(m.isSystem?'Система':m.isUser?'Пользователь':m.author)+': '+m.text).join('\\n'):'Текущий чат пуст или недоступен.';
+        const activeChatContext=activeMessages.length?'ТЕКУЩИЙ ОТКРЫТЫЙ ЧАТ (индексы точны для инструмента deleteMessage):\n'+activeMessages.map(m=>'['+m.index+'] '+(m.isSystem?'Система':m.isUser?'Пользователь':m.author)+': '+m.text).join('\n'):'Текущий чат пуст или недоступен.';
         const messages=chats.slice().sort((a,z)=>(z.indexedAt||0)-(a.indexedAt||0))
             .flatMap(c=>(c.messages||[]).slice(-20).map(m=>({character:c.characterName||'Персонаж',isUser:Boolean(m.isUser),text:String(m.text||'').slice(0,350)}))).slice(0,35);
         const permissions=capabilities?.get?.()||{};
