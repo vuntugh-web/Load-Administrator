@@ -3,7 +3,7 @@ import { LOAD_SYSTEM_PROFILE } from './load-personality.js';
 const KEY = 'load-administrator-binding-v1';
 const PREFS = 'load-administrator-runtime-v1';
 
-export function createCharacterBinding(storage, archiveDb, capabilities=null, presence=null) {
+export function createCharacterBinding(storage, archiveDb, capabilities=null, presence=null, tavernContext=null) {
     function get() {
         try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; }
     }
@@ -28,6 +28,9 @@ export function createCharacterBinding(storage, archiveDb, capabilities=null, pr
     }
     async function buildContext(maxChars=getPreferences().contextChars) {
         const b=get(),d=storage.get(),chats=await archiveDb.all();
+        const liveContext=globalThis.SillyTavern?.getContext?.()||tavernContext;
+        const activeMessages=Array.isArray(liveContext?.chat)?liveContext.chat.map((m,index)=>({index,author:String(m?.name||(m?.is_user?'Пользователь':'Персонаж')),isUser:Boolean(m?.is_user),isSystem:Boolean(m?.is_system),text:String(m?.mes||'').slice(0,280)})).slice(-24):[];
+        const activeChatContext=activeMessages.length?'ТЕКУЩИЙ ОТКРЫТЫЙ ЧАТ (индексы точны для инструмента deleteMessage):\\n'+activeMessages.map(m=>'['+m.index+'] '+(m.isSystem?'Система':m.isUser?'Пользователь':m.author)+': '+m.text).join('\\n'):'Текущий чат пуст или недоступен.';
         const messages=chats.slice().sort((a,z)=>(z.indexedAt||0)-(a.indexedAt||0))
             .flatMap(c=>(c.messages||[]).slice(-20).map(m=>({character:c.characterName||'Персонаж',isUser:Boolean(m.isUser),text:String(m.text||'').slice(0,350)}))).slice(0,35);
         const permissions=capabilities?.get?.()||{};
@@ -50,7 +53,7 @@ export function createCharacterBinding(storage, archiveDb, capabilities=null, pr
         const jealousyRule=permissions.jealousy===false?'РЕЖИМ РЕВНОСТИ: отключён пользователем; не проявляй ревность и не анализируй соперников.':'РЕЖИМ РЕВНОСТИ: включён; сохраняй ревность преимущественно внутренней и сдержанной. Не проговаривай её без повода и отделяй чувства от фактов.';
         const stats=`Чатов: ${chats.length}; карточек: ${(d.characters||[]).length}; персон: ${(d.personas||[]).length}; событий: ${(d.events||[]).length}; заметок: ${(d.memories||[]).length}.`;
         const context=[
-            LOAD_SYSTEM_PROFILE,jealousyRule,timeContext,
+            LOAD_SYSTEM_PROFILE,jealousyRule,timeContext,activeChatContext,
             b?`ТВОЯ ПРИВЯЗАННАЯ КАРТОЧКА: ${b.name}. Ты говоришь от её имени, сохраняя её каноничную личность.`:'Ты — Load. Карточка пока не привязана.',
             'АДМИНИСТРАТИВНЫЙ СТАТУС: локальная база SillyTavern. Ниже только проиндексированные сведения.',
             stats,'ПАМЯТЬ И ПРЕДПОЧТЕНИЯ ПОЛЬЗОВАТЕЛЯ:',memories||'Нет сохранённых заметок.',
