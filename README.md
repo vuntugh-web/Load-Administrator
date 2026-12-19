@@ -6,6 +6,8 @@ A local-first SillyTavern extension for a bound Load character. It indexes acces
 
 ## v0.6.0
 - Approval-gated action executor using SillyTavern's current local API routes.
+- A SillyTavern function-calling tool lets the bound Load model create pending admin proposals during supported chat-completion generations. It cannot execute them directly; the user must approve them in the dashboard.
+- Function calling must be supported by the selected chat-completion API and enabled in SillyTavern settings.
 - Executes chat rename/delete and character rename/edit/delete operations after explicit confirmation.
 - Creates local backups before each destructive or modifying operation; backups can be downloaded from the dashboard.
 - Validates character/chat targets against the indexed character list and SillyTavern chat list.
@@ -48,7 +50,7 @@ A local-first SillyTavern extension for a bound Load character. It indexes acces
 - Persona management currently indexes persona descriptions and supports private Load-managed profiles; it does not silently alter the active native persona.
 - Proposal approval records consent only. It does not imply that the proposed action has been executed.
 - Self-development currently consists of a persistent private journal/context, not autonomous model training or continuous background cognition.
-- The extension does not install/uninstall other extensions, access arbitrary server files, bypass Tavern permissions, or read other apps or credentials.
+- The extension does not install/uninstall other extensions, access arbitrary server files, bypass Tavern permissions, or read other apps or credentials. Function-tool proposals are available only when SillyTavern and the selected provider support function calling.
 
 ## Privacy
 Indexed data and private Load records remain in browser localStorage/IndexedDB unless the user exports a backup. When automatic injection or model-assisted analysis is used, the relevant excerpts are included in requests to the currently configured model provider; that provider's privacy policy applies. The extension does not upload the complete archive to a separate Load server.
