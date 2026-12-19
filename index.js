@@ -27,7 +27,7 @@ globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,ty
         const storage=initStorage();
         const archiveDb=createArchiveDb();
         const capabilities=createCapabilities(storage);
-        const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance);
+        const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance,context);
         const prefs=binding.getPreferences();
         if(!prefs.autoInject || !binding.isBoundCharacter(context)) return;
         if(!Array.isArray(chat) || chat.some(m=>m?.name==='LOAD_CONTEXT_INJECTION')) return;
@@ -57,7 +57,7 @@ jQuery(async () => {
     presenceInstance=createPresenceTracker(storage);
     const privateSpace=createPrivateSpace(storage);
     const adminActions=createAdminActions({storage,privateSpace,capabilities,context,archiveDb});
-    const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance);
+    const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance,context);
     reminderInstance=createReminderManager({storage,context,openOwnChat:()=>actionToolInstance?.openOwnChat()});
     actionToolInstance=registerLoadActionTool({context,storage,capabilities,binding,adminActions,privateSpace,reminders:reminderInstance});
     unregisterActionTool=actionToolInstance?.unregister||null;
