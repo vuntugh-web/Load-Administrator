@@ -1,5 +1,5 @@
 const DB_NAME = 'load-administrator-archive';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 function openDb() {
     return new Promise((resolve, reject) => {
@@ -8,6 +8,7 @@ function openDb() {
         request.onupgradeneeded = () => {
             const db = request.result;
             if (!db.objectStoreNames.contains('chats')) db.createObjectStore('chats', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('backups')) db.createObjectStore('backups', { keyPath: 'id' });
         };
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error || new Error('Could not open local archive database.'));
@@ -34,6 +35,18 @@ export function createArchiveDb() {
                 request.onsuccess = () => resolve(request.result || []);
                 request.onerror = () => reject(request.error);
             });
+        },
+        async putBackup(record) {
+            const conn=await db();
+            return new Promise((resolve,reject)=>{const tx=conn.transaction('backups','readwrite');tx.objectStore('backups').put(record);tx.oncomplete=()=>resolve(record);tx.onerror=()=>reject(tx.error);});
+        },
+        async getBackup(id) {
+            const conn=await db();
+            return new Promise((resolve,reject)=>{const request=conn.transaction('backups','readonly').objectStore('backups').get(id);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);});
+        },
+        async deleteBackup(id) {
+            const conn=await db();
+            return new Promise((resolve,reject)=>{const tx=conn.transaction('backups','readwrite');tx.objectStore('backups').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
         },
         async clear() {
             const conn = await db();
