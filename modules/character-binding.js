@@ -22,7 +22,7 @@ export function createCharacterBinding(storage, archiveDb) {
         const binding = get();
         const data = storage.get();
         const chats = await archiveDb.all();
-        const recent = chats.flatMap(chat => (chat.messages || []).map(message => ({
+        const recent = [...chats].sort((a,b)=>(a.indexedAt||0)-(b.indexedAt||0)).flatMap(chat => (chat.messages || []).map(message => ({
             character: chat.characterName || 'Неизвестный персонаж',
             isUser: Boolean(message.isUser),
             text: String(message.text || '').slice(0, 700),
@@ -30,7 +30,7 @@ export function createCharacterBinding(storage, archiveDb) {
         }))).slice(-80);
         const memories = (data.memories || []).slice(0, 80).map(x => `- [${x.category}] ${x.text}`).join('\n');
         const characterFacts = (data.characters || []).slice(0, 100).map(x =>
-            `- ${x.name}: ${[x.description, x.personality, x.scenario].filter(Boolean).join(' | ').slice(0, 700)}`
+            `- ${x.name}: ${[x.description, x.personality, x.scenario, x.firstMessage, x.exampleMessages, x.systemPrompt, x.postHistoryInstructions, (x.tags||[]).join(', ')].filter(Boolean).join(' | ').slice(0, 1200)}`
         ).join('\n');
         const chatFacts = recent.map(x => `[${x.character}] ${x.isUser ? 'Пользователь' : 'Персонаж'}: ${x.text}`).join('\n');
         return [
