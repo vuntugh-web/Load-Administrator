@@ -62,7 +62,7 @@ jQuery(async () => {
     actionToolInstance=registerLoadActionTool({context,storage,archiveDb,capabilities,binding,adminActions,privateSpace,reminders:reminderInstance});
     unregisterActionTool=actionToolInstance?.unregister||null;
     const presenceSnapshot=presenceInstance.snapshot();
-    if(capabilities.allows('reminders')&&presenceSnapshot.previousAbsenceMs!==null)reminderInstance.onReturn(presenceSnapshot.previousAbsenceMs);
+    if(capabilities.allows('reminders')&&binding.get()&&presenceSnapshot.previousAbsenceMs!==null)reminderInstance.onReturn(presenceSnapshot.previousAbsenceMs);
     restoreLoadTheme();
     const observer=createObserver(context,storage,capabilities);
     liveSyncInstance=createLiveSync(storage,archiveDb,binding);
@@ -135,7 +135,7 @@ jQuery(async () => {
         onScanPersonas:()=>scanPersonas(SillyTavern.getContext()),
         onScanArchives:progress=>scanAllArchives(SillyTavern.getContext(),archiveDb,progress),
         onExport:async()=>storage.exportData(await archiveDb.all()),
-        onClear:async()=>{storage.clear();await archiveDb.clear();},
+        onClear:async()=>{storage.clear();await archiveDb.clear();reminderInstance?.clear();},
         onAnalyze:async()=>{if(!capabilities.allows('relationshipAnalysis'))throw new Error('Анализ отношений отключён.');if(!capabilities.allows('readLogs'))throw new Error('Чтение логов отключено.');return analyzeLocalArchive(SillyTavern.getContext(),binding,storage);},
         onMonitor:async()=>inspectTavern(SillyTavern.getContext())
     });
