@@ -8,6 +8,8 @@ import { createCharacterBinding } from './modules/character-binding.js';
 import { createLiveSync } from './modules/live-sync.js';
 import { analyzeLocalArchive } from './modules/archive-analysis.js';
 import { inspectTavern } from './modules/tavern-monitor.js';
+import { createCapabilities, createPrivateSpace, restoreLoadTheme } from './modules/capabilities.js';
+import { createAdminActions } from './modules/admin-actions.js';
 import { buildDashboard } from './ui/dashboard.js';
 
 let liveSyncInstance=null;
@@ -16,9 +18,10 @@ globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,ty
         const context=SillyTavern.getContext();
         const storage=initStorage();
         const archiveDb=createArchiveDb();
-        const binding=createCharacterBinding(storage,archiveDb);
+        const capabilities=createCapabilities(storage);
+        const binding=createCharacterBinding(storage,archiveDb,capabilities);
         const prefs=binding.getPreferences();
-        if(!prefs.autoInject || !binding.isBoundCharacter(context)) return;
+        if(!prefs.autoInject || !capabilities.allows('readLogs') || !binding.isBoundCharacter(context)) return;
         if(!Array.isArray(chat) || chat.some(m=>m?.name==='LOAD_CONTEXT_INJECTION')) return;
         await liveSyncInstance?.snapshot('PROMPT_GENERATION');
         const prompt=await binding.buildContext(prefs.contextChars);
@@ -42,11 +45,15 @@ jQuery(async () => {
     const storage=initStorage();
     const archiveDb=createArchiveDb();
     const memory=createMemoryManager(storage,archiveDb);
-    const binding=createCharacterBinding(storage,archiveDb);
+    const capabilities=createCapabilities(storage);
+    const privateSpace=createPrivateSpace(storage);
+    const adminActions=createAdminActions({storage,privateSpace,capabilities});
+    const binding=createCharacterBinding(storage,archiveDb,capabilities);
+    restoreLoadTheme();
     const observer=createObserver(context,storage);
     liveSyncInstance=createLiveSync(storage,archiveDb,binding);
     const panel=await buildDashboard({
-        storage,archiveDb,memory,binding,
+        storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,
         onScanChat:async()=>{
             const scan=scanCurrentChat(SillyTavern.getContext());
             await archiveDb.put({
@@ -69,7 +76,7 @@ jQuery(async () => {
     if(host)host.append(panel);
     observer.start();
     liveSyncInstance.attach();
-    console.info('[Load Administrator] v0.4.1 Yandere Core online. Prompt injection and local live sync enabled.');
+    console.info('[Load Administrator] v0.5.0 Personal Administrator online. Permission system and private space enabled.');
 });
 
 export function onDisable() {
