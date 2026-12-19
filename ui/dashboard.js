@@ -31,7 +31,7 @@ export async function buildDashboard({storage,archiveDb,memory,onScanChat,onScan
             if(b.dataset.a==='chars'){const r=onScanCharacters();storage.setCharacters(r);toastr.success(`Проиндексировано карточек персонажей: ${r.length}.`);}
             if(b.dataset.a==='archives'){
                 root.querySelector('#la-progress').textContent='Начинаю сканирование архивов…';
-                const r=await onScanArchives(p=>{root.querySelector('#la-progress').textContent=`${p.phase}: ${p.character||''} · ${p.indexedChats}/${p.totalChats} чатов`;});
+                const r=await onScanArchives(p=>{root.querySelector('#la-progress').textContent=`${({listing:'Получаю список архивов',indexing:'Индексирую переписки'}[p.phase]||p.phase)}: ${p.character||''} · ${p.indexedChats}/${p.totalChats} чатов`;});
                 root.querySelector('#la-progress').textContent=`Завершено: проиндексировано ${r.indexedChats} из ${r.totalChats} чатов; ошибок: ${r.failedChats}.`;
                 toastr.success(`Проиндексировано архивных чатов: ${r.indexedChats}.`);
                 if(r.errors.length) console.warn('[Load Administrator] Ошибки сканирования архивов:',r.errors);
