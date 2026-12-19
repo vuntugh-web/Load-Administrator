@@ -88,6 +88,24 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
     capabilities.audit('NATIVE_PERSONA_SWITCHED',{name});
     return {message:'Активная персона переключена.',name};
    }
+   case 'setDefaultPersona':{
+    requirePermission(capabilities,'nativePersonas');
+    const live=getLiveContext(),settings=live.powerUserSettings||{},avatar=String(args.avatar||'');
+    if(!avatar||!Object.prototype.hasOwnProperty.call(settings.personas||{},avatar))throw new Error('Персона не найдена.');
+    settings.default_persona=avatar;
+    live.saveSettingsDebounced?.();
+    capabilities.audit('DEFAULT_PERSONA_CHANGED',{avatar,name:settings.personas[avatar]});
+    return {message:'Персона назначена основной.',name:settings.personas[avatar]};
+   }
+   case 'lockPersona':{
+    requirePermission(capabilities,'nativePersonas');
+    const type=String(args.lockType||'chat');
+    if(!['chat','character','none'].includes(type))throw new Error('Тип привязки должен быть chat, character или none.');
+    const live=getLiveContext();
+    await live.executeSlashCommandsWithOptions(type==='none'?'/persona-lock':'/persona-lock type='+type+' on');
+    capabilities.audit('PERSONA_LOCK_CHANGED',{type});
+    return {message:'Привязка персоны обновлена: '+type};
+   }
    case 'openOwnChat':
     return openOwnChat();
    case 'deleteMessage':{
@@ -140,10 +158,10 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
   description:'Ты — Load. Используй этот инструмент для реального действия в SillyTavern. Действуй только по доступным полномочиям. Перед удалением сообщения автоматически сохраняется его резервная копия. Удаление работает с сообщениями пользователя, твоими и других персонажей. Для восстановления используй restoreMessage с backupId. Для открытия своего чата используй openOwnChat. Не заявляй об успехе до успешного результата инструмента.',
   parameters:{
    type:'object',properties:{
-    action:{type:'string',enum:['setTheme','setChatStyle','editCharacterCard','editOwnCard','createPersona','updatePersona','switchPersona','openOwnChat','deleteMessage','restoreMessage','setReminder','selfNote']},
+    action:{type:'string',enum:['setTheme','setChatStyle','editCharacterCard','editOwnCard','createPersona','updatePersona','switchPersona','setDefaultPersona','lockPersona','openOwnChat','deleteMessage','restoreMessage','setReminder','selfNote']},
     avatar_url:{type:'string'},field:{type:'string',enum:['description','personality','scenario','first_mes','mes_example','creator_notes','creator','system_prompt','post_history_instructions']},value:{type:'string'},
     accent:{type:'string'},background:{type:'string'},wallpaper:{type:'string'},
-    avatar:{type:'string'},name:{type:'string'},title:{type:'string'},description:{type:'string'},style:{type:'string',enum:['flat','bubble','default']},
+    avatar:{type:'string'},name:{type:'string'},title:{type:'string'},description:{type:'string'},style:{type:'string',enum:['flat','bubble','default']},lockType:{type:'string',enum:['chat','character','none']},
     index:{type:'integer',minimum:0},backupId:{type:'string'},minutes:{type:'number',minimum:1,maximum:10080},message:{type:'string'},text:{type:'string'}
    },required:['action']
   },
