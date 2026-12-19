@@ -26,3 +26,26 @@ export function scanCharacters(context) {
         tags:Array.isArray(c.tags)?c.tags.map(String).slice(0,40):[]
     }));
 }
+
+export function scanPersonas(context) {
+    const settings=context.powerUserSettings||{};
+    const names=settings.personas||{};
+    const descriptions=settings.persona_descriptions||{};
+    const personas=Object.entries(names).map(([avatar,name])=>{
+        const descriptor=descriptions[avatar]||{};
+        return {
+            avatar:String(avatar),name:String(name||'Без имени'),
+            title:String(descriptor.title||''),
+            description:String(descriptor.description||''),
+            active:String(name)===String(context.name1||'')
+        };
+    });
+    const activeDescription=String(settings.persona_description||'');
+    if(activeDescription && !personas.some(p=>p.active && p.description===activeDescription)) {
+        personas.unshift({
+            avatar:'active-persona',name:String(context.name1||'Активная персона'),
+            title:'Активная персона',description:activeDescription,active:true
+        });
+    }
+    return personas;
+}
