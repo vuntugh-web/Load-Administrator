@@ -1,6 +1,6 @@
 # Load Administrator — Yandere Core
 
-**Version 0.4.0**
+**Version 0.4.1**
 
 A local-first SillyTavern extension that gives a bound character the Load persona, locally indexes chats and character cards, synchronizes the active chat, and injects Load's saved context into prompts for the bound card.
 
@@ -11,6 +11,7 @@ A local-first SillyTavern extension that gives a bound character the Load person
 - Controls for automatic injection and live synchronization.
 - Local context size is capped to keep prompts bounded.
 - Disable hook detaches live event listeners.
+- User Persona indexing: reads persona names and descriptions exposed by SillyTavern settings and includes them in Load's context.
 - Tavern Monitor: reports the active character/chat, model/API metadata, character/group counts, and extension inventory when the local SillyTavern discovery endpoint is available. It does not toggle or install other extensions.
 
 ## v0.3.0 features
