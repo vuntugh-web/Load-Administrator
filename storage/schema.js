@@ -1,10 +1,10 @@
 const KEY = 'load-administrator:v2';
-const empty = () => ({ version: 3, scans: [], characters: [], personas: [], events: [], notes: [], memories: [], pendingActions: [], proposals: [], hiddenPersonas: [], journal: [], auditLog: [] });
+const empty = () => ({ version: 3, scans: [], characters: [], personas: [], events: [], notes: [], memories: [], pendingActions: [], proposals: [], hiddenPersonas: [], journal: [], auditLog: [], backups: [] });
 export function initStorage() {
     const read = () => {
         try {
             const data = JSON.parse(localStorage.getItem(KEY)) || empty();
-            return { ...empty(), ...data, memories: Array.isArray(data.memories) ? data.memories : [], proposals: Array.isArray(data.proposals) ? data.proposals : [], hiddenPersonas: Array.isArray(data.hiddenPersonas) ? data.hiddenPersonas : [], journal: Array.isArray(data.journal) ? data.journal : [], auditLog: Array.isArray(data.auditLog) ? data.auditLog : [] };
+            return { ...empty(), ...data, memories: Array.isArray(data.memories) ? data.memories : [], proposals: Array.isArray(data.proposals) ? data.proposals : [], hiddenPersonas: Array.isArray(data.hiddenPersonas) ? data.hiddenPersonas : [], journal: Array.isArray(data.journal) ? data.journal : [], auditLog: Array.isArray(data.auditLog) ? data.auditLog : [], backups: Array.isArray(data.backups) ? data.backups : [] };
         } catch { return empty(); }
     };
     const write = data => localStorage.setItem(KEY, JSON.stringify(data));
@@ -20,6 +20,8 @@ export function initStorage() {
         queueAction(action) { const d=read(); d.pendingActions.unshift({id:crypto.randomUUID(),status:'pending',createdAt:Date.now(),...action}); write(d); },
         addProposal(item) { const d=read(); d.proposals.unshift(item); d.proposals=d.proposals.slice(0,200); write(d); },
         resolveProposal(id,status) { const d=read(); const item=d.proposals.find(x=>x.id===id); if(!item||item.status!=='pending') return null; item.status=status; item.resolvedAt=Date.now(); write(d); return item; },
+        updateProposal(id,patch) { const d=read(); const item=d.proposals.find(x=>x.id===id); if(!item) return null; Object.assign(item,patch,{updatedAt:Date.now()}); write(d); return item; },
+        addBackup(backup) { const d=read(); d.backups.unshift({id:crypto.randomUUID(),createdAt:Date.now(),...backup}); d.backups=d.backups.slice(0,100); write(d); },
         saveHiddenPersona(persona) { const d=read(); const i=d.hiddenPersonas.findIndex(x=>x.id===persona.id); if(i>=0)d.hiddenPersonas[i]=persona; else d.hiddenPersonas.unshift(persona); write(d); },
         removeHiddenPersona(id) { const d=read(); d.hiddenPersonas=d.hiddenPersonas.filter(x=>x.id!==id); write(d); },
         addJournal(entry) { const d=read(); d.journal.unshift({id:crypto.randomUUID(),createdAt:Date.now(),...entry}); d.journal=d.journal.slice(0,500); write(d); },
