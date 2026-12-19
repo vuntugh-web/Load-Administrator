@@ -52,7 +52,7 @@ jQuery(async () => {
     presenceInstance=createPresenceTracker(storage);
     const privateSpace=createPrivateSpace(storage);
     const adminActions=createAdminActions({storage,privateSpace,capabilities,context,archiveDb});
-    const binding=createCharacterBinding(storage,archiveDb,capabilities);
+    const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance);
     restoreLoadTheme();
     const observer=createObserver(context,storage,capabilities);
     liveSyncInstance=createLiveSync(storage,archiveDb,binding);
