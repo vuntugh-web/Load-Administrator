@@ -1,7 +1,7 @@
 import { CAPABILITIES } from '../modules/capabilities.js';
 export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanPersonas,onScanArchives,onExport,onClear,onAnalyze,onMonitor,capabilities,privateSpace,adminActions,presence}) {
     const root=document.createElement('section'); root.id='load-admin-root'; root.className='load-admin';
-    root.innerHTML=`<details open><summary><span class="la-mark">L</span> LOAD ADMINISTRATOR <small>v0.6.0 · ACTION EXECUTOR</small></summary>
+    root.innerHTML=`<details open><summary><span class="la-mark">L</span> LOAD ADMINISTRATOR <small>v0.7.0 · PRESENCE TRACKING</small></summary>
     <div class="la-body"><div class="la-status">ЛИЧНАЯ КОНСОЛЬ LOAD <span>ЛОКАЛЬНАЯ ПАМЯТЬ · ПОДТВЕРЖДЕНИЕ ОПАСНЫХ ДЕЙСТВИЙ</span></div>
     <p class="la-intro">«Я вижу только то, что ты позволил мне сохранить. Но поверь, я запоминаю гораздо больше, чем ты думаешь».</p>
     <h4>Привязка личности</h4>
