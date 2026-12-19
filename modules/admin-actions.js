@@ -144,6 +144,18 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
       requirePermission('suggestions');
       return capabilities.propose(type,target,reason,{...details,requiresApproval:true});
     },
+    async executeDirect(type,details={}) {
+      const item={id:crypto.randomUUID(),type,target:String(details.avatar_url||details.fileName||details.name||type),reason:'Автономное действие Load',details,status:'executing',createdAt:Date.now(),requiresApproval:false};
+      capabilities.audit('AUTONOMOUS_ACTION_STARTED',{id:item.id,type,target:item.target});
+      try {
+        const result=await execute(item);
+        capabilities.audit('AUTONOMOUS_ACTION_EXECUTED',{id:item.id,type,result});
+        return result;
+      } catch(error) {
+        capabilities.audit('AUTONOMOUS_ACTION_FAILED',{id:item.id,type,error:String(error?.message||error)});
+        throw error;
+      }
+    },
     async executeProposal(id) {
       const item=(storage.get().proposals||[]).find(x=>x.id===id);
       if(!item||item.status!=='pending') throw new Error('Предложение уже обработано или не найдено.');
