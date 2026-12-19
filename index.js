@@ -12,10 +12,15 @@ import { createCapabilities, createPrivateSpace, restoreLoadTheme } from './modu
 import { createAdminActions } from './modules/admin-actions.js';
 import { buildDashboard } from './ui/dashboard.js';
 import { createPresenceTracker } from './modules/presence.js';
+import { createReminderManager } from './modules/reminders.js';
+import { registerLoadActionTool } from './modules/load-tools.js';
 
 let liveSyncInstance=null;
 let unregisterLoadTool=null;
 let presenceInstance=null;
+let reminderInstance=null;
+let actionToolInstance=null;
+let unregisterActionTool=null;
 globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,type) {
     try {
         const context=SillyTavern.getContext();
@@ -53,6 +58,11 @@ jQuery(async () => {
     const privateSpace=createPrivateSpace(storage);
     const adminActions=createAdminActions({storage,privateSpace,capabilities,context,archiveDb});
     const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance);
+    reminderInstance=createReminderManager({storage,context,openOwnChat:()=>actionToolInstance?.openOwnChat()});
+    actionToolInstance=registerLoadActionTool({context,storage,capabilities,binding,adminActions,privateSpace,reminders:reminderInstance});
+    unregisterActionTool=actionToolInstance?.unregister||null;
+    const presenceSnapshot=presenceInstance.snapshot();
+    if(capabilities.allows('reminders')&&presenceSnapshot.previousAbsenceMs!==null)reminderInstance.onReturn(presenceSnapshot.previousAbsenceMs);
     restoreLoadTheme();
     const observer=createObserver(context,storage,capabilities);
     liveSyncInstance=createLiveSync(storage,archiveDb,binding);
@@ -110,7 +120,7 @@ jQuery(async () => {
     }
 
     const panel=await buildDashboard({
-        storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,presence:presenceInstance,
+        storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,presence:presenceInstance,reminders:reminderInstance,onOpenOwnChat:()=>actionToolInstance?.openOwnChat(),
         onScanChat:async()=>{
             const scan=scanCurrentChat(SillyTavern.getContext());
             await archiveDb.put({
@@ -154,6 +164,11 @@ jQuery(async () => {
 
 export function onDisable() {
     liveSyncInstance?.detach();
+    unregisterLoadTool?.();
+    unregisterActionTool?.();
+    reminderInstance?.destroy();
+    reminderInstance=null;
+    actionToolInstance=null;
     presenceInstance?.destroy();
     presenceInstance=null;
 }
