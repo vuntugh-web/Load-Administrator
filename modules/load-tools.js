@@ -2,25 +2,27 @@ function requirePermission(capabilities,id){if(!capabilities.allows(id))throw ne
 function safeText(value,max=12000){if(typeof value!=='string'||value.length>max)throw new Error('Текст должен быть строкой до '+max+' символов.');return value;}
 export function registerLoadActionTool({context,storage,capabilities,binding,adminActions,privateSpace,reminders}){
  if(typeof context.registerFunctionTool!=='function')return ()=>{};
+ const getLiveContext=()=>globalThis.SillyTavern?.getContext?.()||context;
  const openOwnChat=async()=>{
+  const live=getLiveContext();
   requirePermission(capabilities,'openOwnChat');
   const bound=binding.get();
   if(!bound?.avatar)throw new Error('Сначала привяжи карточку Load в панели расширения.');
-  let chars=context.characters||[];
+  let chars=live.characters||[];
   let index=chars.findIndex(x=>x.avatar===bound.avatar);
   if(index<0)throw new Error('Привязанная карточка не найдена в текущем списке Tavern.');
   const character=chars[index];
-  await context.selectCharacterById?.(index);
+  await live.selectCharacterById?.(index);
   let chatName=character.chat;
   if(!chatName){
-   const response=await fetch('/api/characters/chats',{method:'POST',headers:context.getRequestHeaders?.()||{'Content-Type':'application/json'},body:JSON.stringify({avatar_url:bound.avatar,simple:true}),cache:'no-cache'});
+   const response=await fetch('/api/characters/chats',{method:'POST',headers:live.getRequestHeaders?.()||{'Content-Type':'application/json'},body:JSON.stringify({avatar_url:bound.avatar,simple:true}),cache:'no-cache'});
    if(!response.ok)throw new Error('Не удалось получить список чатов карточки Load.');
    const chats=await response.json();
    const first=Array.isArray(chats)?chats[0]:Object.values(chats||{}).sort((a,b)=>Number(b.last_mes||0)-Number(a.last_mes||0))[0];
    chatName=first?.file_name?.replace(/\.jsonl$/i,'');
   }
   if(!chatName)throw new Error('У карточки Load пока нет чата. Создай его один раз вручную.');
-  await context.openCharacterChat(chatName);
+  await live.openCharacterChat(chatName);
   return {message:'Открыт личный чат Load.',chat:chatName};
  };
  const act=async(args={})=>{
@@ -42,7 +44,8 @@ export function registerLoadActionTool({context,storage,capabilities,binding,adm
    case 'createPersona':
    case 'updatePersona':{
     requirePermission(capabilities,'nativePersonas');
-    const settings=context.powerUserSettings;
+    const live=getLiveContext();
+    const settings=live.powerUserSettings;
     if(!settings||!settings.personas||!settings.persona_descriptions)throw new Error('В этой версии Tavern не найдены настройки персон.');
     let avatar=String(args.avatar||'');
     if(args.action==='createPersona'){
@@ -57,7 +60,7 @@ export function registerLoadActionTool({context,storage,capabilities,binding,adm
      if(args.description!==undefined)desc.description=String(args.description).slice(0,8000);
      settings.persona_descriptions[avatar]=desc;
     }
-    context.saveSettingsDebounced?.();
+    live.saveSettingsDebounced?.();
     capabilities.audit('NATIVE_PERSONA_SAVED',{avatar,name:settings.personas[avatar]});
     storage.addEvent?.({type:'NATIVE_PERSONA_UPDATED',timestamp:Date.now(),summary:settings.personas[avatar]});
     return {message:'Системная персона сохранена.',avatar,name:settings.personas[avatar]};
@@ -66,9 +69,10 @@ export function registerLoadActionTool({context,storage,capabilities,binding,adm
     requirePermission(capabilities,'nativePersonas');
     const name=String(args.name||'').trim();
     if(!name)throw new Error('Укажи имя существующей персоны.');
-    const settings=context.powerUserSettings||{};
+    const live=getLiveContext();
+    const settings=live.powerUserSettings||{};
     if(!Object.values(settings.personas||{}).some(x=>String(x).toLowerCase()===name.toLowerCase()))throw new Error('Такой персоны нет в системном списке.');
-    await context.executeSlashCommandsWithOptions('/persona '+JSON.stringify(name));
+    await live.executeSlashCommandsWithOptions('/persona '+JSON.stringify(name));
     capabilities.audit('NATIVE_PERSONA_SWITCHED',{name});
     return {message:'Активная персона переключена.',name};
    }
@@ -76,15 +80,16 @@ export function registerLoadActionTool({context,storage,capabilities,binding,adm
     return openOwnChat();
    case 'deleteMessage':{
     requirePermission(capabilities,'messageModeration');
+    const live=getLiveContext();
     const index=Number(args.index);
-    const chat= context.chat;
+    const chat=live.chat;
     if(!Array.isArray(chat)||!Number.isInteger(index)||index<0||index>=chat.length)throw new Error('Индекс сообщения не найден в открытом чате.');
     const message=chat[index];
     if(!message)throw new Error('Сообщение уже отсутствует.');
-    const record={message:structuredClone(message),index,chatId:String(context.chatId||''),characterId:String(context.characterId??''),groupId:String(context.groupId||''),characterAvatar:context.characters?.[context.characterId]?.avatar||null};
+    const record={message:structuredClone(message),index,chatId:String(live.chatId||''),characterId:String(live.characterId??''),groupId:String(live.groupId||''),characterAvatar:live.characters?.[live.characterId]?.avatar||null};
     const backup=storage.addBackup({kind:'message',target:(message.name||'сообщение')+' · '+record.chatId,content:JSON.stringify(record),contentType:'application/json',messageIndex:index,chatId:record.chatId});
-    if(typeof context.deleteMessage==='function')await context.deleteMessage(index,undefined,false,false);
-    else {chat.splice(index,1);await context.saveChat?.();await context.printMessages?.();}
+    if(typeof live.deleteMessage==='function')await live.deleteMessage(index,undefined,false,false);
+    else {chat.splice(index,1);await live.saveChat?.();await live.printMessages?.();}
     capabilities.audit('MESSAGE_DELETED_BY_LOAD',{index,chatId:record.chatId,author:message.name||'unknown',isUser:Boolean(message.is_user),backupId:backup.id});
     return {message:'Сообщение удалено. Резервная копия сохранена; его можно восстановить из панели.',backupId:backup.id,index,author:message.name||'unknown'};
    }
@@ -93,10 +98,11 @@ export function registerLoadActionTool({context,storage,capabilities,binding,adm
     const backup=(storage.get().backups||[]).find(x=>x.id===args.backupId&&x.kind==='message');
     if(!backup)throw new Error('Резервная копия сообщения не найдена.');
     const record=JSON.parse(backup.content);
-    if(String(context.chatId||'')!==record.chatId||String(context.groupId||'')!==record.groupId)throw new Error('Открой исходный чат, из которого удалили сообщение, затем повтори восстановление.');
-    context.chat.splice(Math.min(record.index,context.chat.length),0,record.message);
-    await context.saveChat?.();
-    await context.printMessages?.();
+    const live=getLiveContext();
+    if(String(live.chatId||'')!==record.chatId||String(live.groupId||'')!==record.groupId)throw new Error('Открой исходный чат, из которого удалили сообщение, затем повтори восстановление.');
+    live.chat.splice(Math.min(record.index,live.chat.length),0,record.message);
+    await live.saveChat?.();
+    await live.printMessages?.();
     capabilities.audit('MESSAGE_RESTORED_BY_LOAD',{backupId:backup.id,index:record.index,chatId:record.chatId});
     return {message:'Сообщение восстановлено в исходный чат.'};
    }
@@ -127,7 +133,7 @@ export function registerLoadActionTool({context,storage,capabilities,binding,adm
   },
   action:act,
   formatMessage:({action})=>'Load выполняет действие: '+action,
-  shouldRegister:()=>binding.isBoundCharacter(context) && typeof context.isToolCallingSupported==='function' && context.isToolCallingSupported() && (typeof context.canPerformToolCalls!=='function'||context.canPerformToolCalls('normal')),
+  shouldRegister:()=>binding.isBoundCharacter(getLiveContext()) && typeof context.isToolCallingSupported==='function' && context.isToolCallingSupported() && (typeof context.canPerformToolCalls!=='function'||context.canPerformToolCalls('normal')),
   stealth:false
  });
  return {unregister:()=>context.unregisterFunctionTool?.(name),openOwnChat,act};
