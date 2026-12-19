@@ -1,4 +1,4 @@
-export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanArchives,onExport,onClear}) {
+export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanArchives,onExport,onClear,onAnalyze}) {
     const root=document.createElement('section'); root.id='load-admin-root'; root.className='load-admin';
     root.innerHTML=`<details open><summary><span class="la-mark">L</span> LOAD ADMINISTRATOR <small>v0.3.0 · YANDERE CORE</small></summary>
     <div class="la-body"><div class="la-status">ЛИЧНАЯ КОНСОЛЬ LOAD <span>ЛОКАЛЬНАЯ ПАМЯТЬ · ПОДТВЕРЖДЕНИЕ ОПАСНЫХ ДЕЙСТВИЙ</span></div>
@@ -7,6 +7,8 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <div class="la-binding"><select id="la-bind-select"><option value="">Load без привязанной карточки</option></select><button data-a="bind">Привязать карточку</button><button data-a="unbind">Отвязать</button></div>
     <div id="la-binding-status" class="la-progress">Карточка не выбрана.</div>
     <button class="menu_button" data-a="prompt">Сформировать контекст и скопировать для чата Load</button>
+    <div class="la-options"><label><input type="checkbox" id="la-auto-inject"> Автоматически добавлять память Load в запросы к привязанной карточке</label><label><input type="checkbox" id="la-auto-sync"> Автоматически сохранять новые сообщения в локальный архив</label></div>
+    <button class="menu_button" data-a="analyze">Load, проанализируй мои архивы</button>
     <div class="la-progress" id="la-progress">Готово к работе.</div><div class="la-stats" id="la-stats"></div>
     <div class="la-grid"><button data-a="archives">Индексировать все архивы персонажей</button><button data-a="chat">Просканировать текущий чат</button><button data-a="chars">Индексировать карточки персонажей</button><button data-a="export">Экспортировать резервную копию</button></div>
     <h4>Обзор переписок и привязанностей</h4><div id="la-overview" class="la-list">Пока нет данных.</div>
@@ -33,7 +35,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         root.querySelector('#la-overview').innerHTML=overview.chatCount?`<div class="la-item">${overview.chatCount} чатов · ${overview.messageCount} сообщений</div>${overview.characterChatFrequency.map(x=>`<div class="la-item">${esc(x.name)} <small>${x.count} чатов в индексе</small></div>`).join('')}`:'<i>Пока нет проиндексированных переписок.</i>';
         refreshBindings();
     };
-    root.addEventListener('click',async e=>{
+    root.addEventListener('change',e=>{\n        if(e.target.id==='la-auto-inject')binding.setPreferences({autoInject:e.target.checked});\n        if(e.target.id==='la-auto-sync')binding.setPreferences({autoSync:e.target.checked});\n    });\n    root.addEventListener('click',async e=>{
         const remove=e.target.closest('[data-remove-memory]');
         if(remove){storage.removeMemory(remove.dataset.removeMemory);await render();return;}
         const b=e.target.closest('[data-a]');if(!b)return;
@@ -60,7 +62,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
                 toastr.success('Личность и доступный контекст Load скопированы. Вставь их в чат привязанной карточки.');
             }
             if(b.dataset.a==='memory'){const input=root.querySelector('#la-memory-input');memory.add(input.value);input.value='';toastr.success('Запись сохранена локально.');}
-            if(b.dataset.a==='export')await onExport();
+            if(b.dataset.a==='analyze'){root.querySelector('#la-progress').textContent='Load анализирует локальный архив через выбранную модель…';const result=await onAnalyze();root.querySelector('#la-progress').textContent='Анализ завершён и сохранён в память Load.';toastr.success('Load завершил анализ.');}\n            if(b.dataset.a==='export')await onExport();
             if(b.dataset.a==='clear'&&confirm('Очистить память, индекс архивов и наблюдения Load? Исходные чаты и карточки Tavern не затрагиваются.')){await onClear();binding.set(null);toastr.info('Локальные данные Load очищены.');}
             await render();
         }catch(err){console.error('[Load Administrator]',err);toastr.error(err.message||'Не удалось выполнить действие.');}
