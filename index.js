@@ -20,11 +20,11 @@ globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,ty
         const prefs=binding.getPreferences();
         if(!prefs.autoInject || !binding.isBoundCharacter(context)) return;
         if(!Array.isArray(chat) || chat.some(m=>m?.name==='LOAD_CONTEXT_INJECTION')) return;
+        await liveSyncInstance?.snapshot('PROMPT_GENERATION');
         const prompt=await binding.buildContext(prefs.contextChars);
         const note={
             name:'LOAD_CONTEXT_INJECTION',
             is_user:false,
-            is_system:true,
             mes:'[LOAD — ЛИЧНЫЙ КОНТЕКСТ И АДМИНИСТРАТИВНАЯ ПАМЯТЬ]\n'+prompt+'\n[КОНЕЦ КОНТЕКСТА LOAD]'
         };
         const copy=structuredClone(chat);
