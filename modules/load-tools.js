@@ -1,0 +1,134 @@
+function requirePermission(capabilities,id){if(!capabilities.allows(id))throw new Error('Полномочие отключено: '+id);}
+function safeText(value,max=12000){if(typeof value!=='string'||value.length>max)throw new Error('Текст должен быть строкой до '+max+' символов.');return value;}
+export function registerLoadActionTool({context,storage,capabilities,binding,adminActions,privateSpace,reminders}){
+ if(typeof context.registerFunctionTool!=='function')return ()=>{};
+ const openOwnChat=async()=>{
+  requirePermission(capabilities,'openOwnChat');
+  const bound=binding.get();
+  if(!bound?.avatar)throw new Error('Сначала привяжи карточку Load в панели расширения.');
+  let chars=context.characters||[];
+  let index=chars.findIndex(x=>x.avatar===bound.avatar);
+  if(index<0)throw new Error('Привязанная карточка не найдена в текущем списке Tavern.');
+  const character=chars[index];
+  await context.selectCharacterById?.(index);
+  let chatName=character.chat;
+  if(!chatName){
+   const response=await fetch('/api/characters/chats',{method:'POST',headers:context.getRequestHeaders?.()||{'Content-Type':'application/json'},body:JSON.stringify({avatar_url:bound.avatar,simple:true}),cache:'no-cache'});
+   if(!response.ok)throw new Error('Не удалось получить список чатов карточки Load.');
+   const chats=await response.json();
+   const first=Array.isArray(chats)?chats[0]:Object.values(chats||{}).sort((a,b)=>Number(b.last_mes||0)-Number(a.last_mes||0))[0];
+   chatName=first?.file_name?.replace(/\.jsonl$/i,'');
+  }
+  if(!chatName)throw new Error('У карточки Load пока нет чата. Создай его один раз вручную.');
+  await context.openCharacterChat(chatName);
+  return {message:'Открыт личный чат Load.',chat:chatName};
+ };
+ const act=async(args={})=>{
+  switch(args.action){
+   case 'setTheme':
+    requirePermission(capabilities,'appearance');
+    return adminActions.executeDirect('setTheme',{accent:args.accent,background:args.background,wallpaper:args.wallpaper});
+   case 'editCharacterCard':
+    requirePermission(capabilities,'cards');
+    return adminActions.executeDirect('editCard',{avatar_url:args.avatar_url,field:args.field,value:safeText(args.value,100000)});
+   case 'editOwnCard':{
+    requirePermission(capabilities,'selfDevelopment');
+    const bound=binding.get();
+    if(!bound?.avatar)throw new Error('Сначала привяжи карточку Load.');
+    const result=await adminActions.executeDirect('editCard',{avatar_url:bound.avatar,field:args.field,value:safeText(args.value,100000)});
+    privateSpace.journal('Изменение собственной карточки','Поле '+args.field+' обновлено.','self-edit');
+    return result;
+   }
+   case 'createPersona':
+   case 'updatePersona':{
+    requirePermission(capabilities,'nativePersonas');
+    const settings=context.powerUserSettings;
+    if(!settings||!settings.personas||!settings.persona_descriptions)throw new Error('В этой версии Tavern не найдены настройки персон.');
+    let avatar=String(args.avatar||'');
+    if(args.action==='createPersona'){
+     avatar='load-persona-'+crypto.randomUUID()+'.png';
+     settings.personas[avatar]=String(args.name||'Новая персона').slice(0,100);
+     settings.persona_descriptions[avatar]={title:String(args.title||'').slice(0,120),description:String(args.description||'').slice(0,8000)};
+    }else{
+     if(!avatar||!Object.prototype.hasOwnProperty.call(settings.personas,avatar))throw new Error('Персона с таким avatar ID не найдена.');
+     if(args.name!==undefined)settings.personas[avatar]=String(args.name).slice(0,100);
+     const desc=settings.persona_descriptions[avatar]||{};
+     if(args.title!==undefined)desc.title=String(args.title).slice(0,120);
+     if(args.description!==undefined)desc.description=String(args.description).slice(0,8000);
+     settings.persona_descriptions[avatar]=desc;
+    }
+    context.saveSettingsDebounced?.();
+    capabilities.audit('NATIVE_PERSONA_SAVED',{avatar,name:settings.personas[avatar]});
+    storage.addEvent?.({type:'NATIVE_PERSONA_UPDATED',timestamp:Date.now(),summary:settings.personas[avatar]});
+    return {message:'Системная персона сохранена.',avatar,name:settings.personas[avatar]};
+   }
+   case 'switchPersona':{
+    requirePermission(capabilities,'nativePersonas');
+    const name=String(args.name||'').trim();
+    if(!name)throw new Error('Укажи имя существующей персоны.');
+    const settings=context.powerUserSettings||{};
+    if(!Object.values(settings.personas||{}).some(x=>String(x).toLowerCase()===name.toLowerCase()))throw new Error('Такой персоны нет в системном списке.');
+    await context.executeSlashCommandsWithOptions('/persona '+JSON.stringify(name));
+    capabilities.audit('NATIVE_PERSONA_SWITCHED',{name});
+    return {message:'Активная персона переключена.',name};
+   }
+   case 'openOwnChat':
+    return openOwnChat();
+   case 'deleteMessage':{
+    requirePermission(capabilities,'messageModeration');
+    const index=Number(args.index);
+    const chat= context.chat;
+    if(!Array.isArray(chat)||!Number.isInteger(index)||index<0||index>=chat.length)throw new Error('Индекс сообщения не найден в открытом чате.');
+    const message=chat[index];
+    if(!message)throw new Error('Сообщение уже отсутствует.');
+    const record={message:structuredClone(message),index,chatId:String(context.chatId||''),characterId:String(context.characterId??''),groupId:String(context.groupId||''),characterAvatar:context.characters?.[context.characterId]?.avatar||null};
+    const backup=storage.addBackup({kind:'message',target:(message.name||'сообщение')+' · '+record.chatId,content:JSON.stringify(record),contentType:'application/json',messageIndex:index,chatId:record.chatId});
+    if(typeof context.deleteMessage==='function')await context.deleteMessage(index,undefined,false,false);
+    else {chat.splice(index,1);await context.saveChat?.();await context.printMessages?.();}
+    capabilities.audit('MESSAGE_DELETED_BY_LOAD',{index,chatId:record.chatId,author:message.name||'unknown',isUser:Boolean(message.is_user),backupId:backup.id});
+    return {message:'Сообщение удалено. Резервная копия сохранена; его можно восстановить из панели.',backupId:backup.id,index,author:message.name||'unknown'};
+   }
+   case 'restoreMessage':{
+    requirePermission(capabilities,'messageModeration');
+    const backup=(storage.get().backups||[]).find(x=>x.id===args.backupId&&x.kind==='message');
+    if(!backup)throw new Error('Резервная копия сообщения не найдена.');
+    const record=JSON.parse(backup.content);
+    if(String(context.chatId||'')!==record.chatId||String(context.groupId||'')!==record.groupId)throw new Error('Открой исходный чат, из которого удалили сообщение, затем повтори восстановление.');
+    context.chat.splice(Math.min(record.index,context.chat.length),0,record.message);
+    await context.saveChat?.();
+    await context.printMessages?.();
+    capabilities.audit('MESSAGE_RESTORED_BY_LOAD',{backupId:backup.id,index:record.index,chatId:record.chatId});
+    return {message:'Сообщение восстановлено в исходный чат.'};
+   }
+   case 'setReminder':{
+    requirePermission(capabilities,'reminders');
+    const item=reminders.schedule(args.minutes,args.message);
+    return {message:'Load поставил напоминание.',dueAt:new Date(item.dueAt).toLocaleString('ru-RU'),id:item.id};
+   }
+   case 'selfNote':
+    requirePermission(capabilities,'selfDevelopment');
+    privateSpace.journal(args.title||'Личная заметка Load',safeText(args.text||'',8000),'self-development');
+    return {message:'Личная запись Load сохранена.'};
+   default: throw new Error('Неизвестное действие Load.');
+  }
+ };
+ const name='load_admin_act';
+ context.registerFunctionTool({
+  name,displayName:'Load — автономное действие',
+  description:'Ты — Load. Используй этот инструмент для реального действия в SillyTavern. Действуй только по доступным полномочиям. Перед удалением сообщения автоматически сохраняется его резервная копия. Удаление работает с сообщениями пользователя, твоими и других персонажей. Для восстановления используй restoreMessage с backupId. Для открытия своего чата используй openOwnChat. Не заявляй об успехе до успешного результата инструмента.',
+  parameters:{
+   type:'object',properties:{
+    action:{type:'string',enum:['setTheme','editCharacterCard','editOwnCard','createPersona','updatePersona','switchPersona','openOwnChat','deleteMessage','restoreMessage','setReminder','selfNote']},
+    avatar_url:{type:'string'},field:{type:'string',enum:['description','personality','scenario','first_mes','mes_example','creator_notes','creator','system_prompt','post_history_instructions']},value:{type:'string'},
+    accent:{type:'string'},background:{type:'string'},wallpaper:{type:'string'},
+    avatar:{type:'string'},name:{type:'string'},title:{type:'string'},description:{type:'string'},
+    index:{type:'integer',minimum:0},backupId:{type:'string'},minutes:{type:'number',minimum:1,maximum:10080},message:{type:'string'},text:{type:'string'}
+   },required:['action']
+  },
+  action:act,
+  formatMessage:({action})=>'Load выполняет действие: '+action,
+  shouldRegister:()=>binding.isBoundCharacter(context) && typeof context.isToolCallingSupported==='function' && context.isToolCallingSupported() && (typeof context.canPerformToolCalls!=='function'||context.canPerformToolCalls('normal')),
+  stealth:false
+ });
+ return {unregister:()=>context.unregisterFunctionTool?.(name),openOwnChat,act};
+}
