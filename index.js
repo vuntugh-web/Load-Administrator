@@ -58,7 +58,7 @@ jQuery(async () => {
     const privateSpace=createPrivateSpace(storage);
     const adminActions=createAdminActions({storage,privateSpace,capabilities,context,archiveDb});
     const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance,context);
-    reminderInstance=createReminderManager({storage,context,openOwnChat:()=>actionToolInstance?.openOwnChat()});
+    reminderInstance=createReminderManager({storage,context,capabilities,openOwnChat:()=>actionToolInstance?.openOwnChat()});
     actionToolInstance=registerLoadActionTool({context,storage,capabilities,binding,adminActions,privateSpace,reminders:reminderInstance});
     unregisterActionTool=actionToolInstance?.unregister||null;
     const presenceSnapshot=presenceInstance.snapshot();
