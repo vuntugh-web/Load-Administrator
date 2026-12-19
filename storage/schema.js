@@ -21,7 +21,7 @@ export function initStorage() {
         addProposal(item) { const d=read(); d.proposals.unshift(item); d.proposals=d.proposals.slice(0,200); write(d); },
         resolveProposal(id,status) { const d=read(); const item=d.proposals.find(x=>x.id===id); if(!item||item.status!=='pending') return null; item.status=status; item.resolvedAt=Date.now(); write(d); return item; },
         updateProposal(id,patch) { const d=read(); const item=d.proposals.find(x=>x.id===id); if(!item) return null; Object.assign(item,patch,{updatedAt:Date.now()}); write(d); return item; },
-        addBackup(backup) { const d=read(); d.backups.unshift({id:crypto.randomUUID(),createdAt:Date.now(),...backup}); d.backups=d.backups.slice(0,100); write(d); },
+        addBackup(backup) { const d=read(); const item={id:crypto.randomUUID(),createdAt:Date.now(),...backup}; d.backups.unshift(item); d.backups=d.backups.slice(0,100); write(d); return item; },
         saveHiddenPersona(persona) { const d=read(); const i=d.hiddenPersonas.findIndex(x=>x.id===persona.id); if(i>=0)d.hiddenPersonas[i]=persona; else d.hiddenPersonas.unshift(persona); write(d); },
         removeHiddenPersona(id) { const d=read(); d.hiddenPersonas=d.hiddenPersonas.filter(x=>x.id!==id); write(d); },
         addJournal(entry) { const d=read(); d.journal.unshift({id:crypto.randomUUID(),createdAt:Date.now(),...entry}); d.journal=d.journal.slice(0,500); write(d); },
