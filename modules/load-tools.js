@@ -30,6 +30,16 @@ export function registerLoadActionTool({context,storage,capabilities,binding,adm
    case 'setTheme':
     requirePermission(capabilities,'appearance');
     return adminActions.executeDirect('setTheme',{accent:args.accent,background:args.background,wallpaper:args.wallpaper});
+   case 'setChatStyle':{
+    requirePermission(capabilities,'appearance');
+    const style=String(args.style||'');
+    const commands={flat:'/flat',bubble:'/bubble',default:'/default'};
+    if(!commands[style])throw new Error('Неизвестный стиль чата.');
+    const live=getLiveContext();
+    await live.executeSlashCommandsWithOptions(commands[style]);
+    capabilities.audit('CHAT_STYLE_CHANGED',{style});
+    return {message:'Стиль чата изменён: '+style};
+   }
    case 'editCharacterCard':
     requirePermission(capabilities,'cards');
     return adminActions.executeDirect('editCard',{avatar_url:args.avatar_url,field:args.field,value:safeText(args.value,100000)});
@@ -46,7 +56,9 @@ export function registerLoadActionTool({context,storage,capabilities,binding,adm
     requirePermission(capabilities,'nativePersonas');
     const live=getLiveContext();
     const settings=live.powerUserSettings;
-    if(!settings||!settings.personas||!settings.persona_descriptions)throw new Error('В этой версии Tavern не найдены настройки персон.');
+    if(!settings)throw new Error('В этой версии Tavern не найдены настройки персон.');
+    settings.personas=settings.personas||{};
+    settings.persona_descriptions=settings.persona_descriptions||{};
     let avatar=String(args.avatar||'');
     if(args.action==='createPersona'){
      avatar='load-persona-'+crypto.randomUUID()+'.png';
@@ -124,10 +136,10 @@ export function registerLoadActionTool({context,storage,capabilities,binding,adm
   description:'Ты — Load. Используй этот инструмент для реального действия в SillyTavern. Действуй только по доступным полномочиям. Перед удалением сообщения автоматически сохраняется его резервная копия. Удаление работает с сообщениями пользователя, твоими и других персонажей. Для восстановления используй restoreMessage с backupId. Для открытия своего чата используй openOwnChat. Не заявляй об успехе до успешного результата инструмента.',
   parameters:{
    type:'object',properties:{
-    action:{type:'string',enum:['setTheme','editCharacterCard','editOwnCard','createPersona','updatePersona','switchPersona','openOwnChat','deleteMessage','restoreMessage','setReminder','selfNote']},
+    action:{type:'string',enum:['setTheme','setChatStyle','editCharacterCard','editOwnCard','createPersona','updatePersona','switchPersona','openOwnChat','deleteMessage','restoreMessage','setReminder','selfNote']},
     avatar_url:{type:'string'},field:{type:'string',enum:['description','personality','scenario','first_mes','mes_example','creator_notes','creator','system_prompt','post_history_instructions']},value:{type:'string'},
     accent:{type:'string'},background:{type:'string'},wallpaper:{type:'string'},
-    avatar:{type:'string'},name:{type:'string'},title:{type:'string'},description:{type:'string'},
+    avatar:{type:'string'},name:{type:'string'},title:{type:'string'},description:{type:'string'},style:{type:'string',enum:['flat','bubble','default']},
     index:{type:'integer',minimum:0},backupId:{type:'string'},minutes:{type:'number',minimum:1,maximum:10080},message:{type:'string'},text:{type:'string'}
    },required:['action']
   },
