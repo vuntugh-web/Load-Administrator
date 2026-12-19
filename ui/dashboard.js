@@ -58,7 +58,9 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     };
     const render=async()=>{
         const d=storage.get(); const archiveCount=await archiveDb.count().catch(()=>0);
-        root.querySelector('#la-auto-inject').checked=binding.getPreferences().autoInject;\n        root.querySelector('#la-auto-sync').checked=binding.getPreferences().autoSync;\n        root.querySelector('#la-stats').innerHTML=`<div><b>${archiveCount}</b><span>Чатов в индексе</span></div><div><b>${d.characters.length}</b><span>Карточек</span></div><div><b>${(d.personas||[]).length}</b><span>Персон</span></div><div><b>${d.events.length}</b><span>Событий</span></div><div><b>${d.memories.length}</b><span>Записей в памяти</span></div>`;
+        root.querySelector('#la-auto-inject').checked=binding.getPreferences().autoInject;
+        root.querySelector('#la-auto-sync').checked=binding.getPreferences().autoSync;
+        root.querySelector('#la-stats').innerHTML=`<div><b>${archiveCount}</b><span>Чатов в индексе</span></div><div><b>${d.characters.length}</b><span>Карточек</span></div><div><b>${(d.personas||[]).length}</b><span>Персон</span></div><div><b>${d.events.length}</b><span>Событий</span></div><div><b>${d.memories.length}</b><span>Записей в памяти</span></div>`;
 
         root.querySelector('#la-capabilities').innerHTML = CAPABILITIES.map(function(x) {
             return '<label class="la-capability"><input type="checkbox" data-capability="' + x.id + '" ' + (capabilities.allows(x.id) ? 'checked' : '') + '><span><b>' + esc(x.label) + '</b><small>' + esc(x.group) + '</small></span></label>';
