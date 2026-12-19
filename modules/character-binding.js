@@ -3,7 +3,7 @@ import { LOAD_SYSTEM_PROFILE } from './load-personality.js';
 const KEY = 'load-administrator-binding-v1';
 const PREFS = 'load-administrator-runtime-v1';
 
-export function createCharacterBinding(storage, archiveDb) {
+export function createCharacterBinding(storage, archiveDb, capabilities=null) {
     function get() {
         try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; }
     }
@@ -30,9 +30,10 @@ export function createCharacterBinding(storage, archiveDb) {
         const b=get(),d=storage.get(),chats=await archiveDb.all();
         const messages=chats.slice().sort((a,z)=>(z.indexedAt||0)-(a.indexedAt||0))
             .flatMap(c=>(c.messages||[]).slice(-20).map(m=>({character:c.characterName||'Персонаж',isUser:Boolean(m.isUser),text:String(m.text||'').slice(0,350)}))).slice(0,35);
-        const memories=(d.memories||[]).slice(0,25).map(x=>'- ['+(x.category||'заметка')+'] '+String(x.text||'').slice(0,300)).join('\n').slice(0,1800);
-        const personas=(d.personas||[]).slice(0,20).map(x=>'- '+x.name+(x.active?' [активная]':'')+': '+[x.title,x.description].filter(Boolean).join(' | ').slice(0,400)).join('\n').slice(0,1200);
-        const characters=(d.characters||[]).slice(0,25).map(x=>'- '+x.name+': '+[x.description,x.personality,x.scenario,x.firstMessage,x.exampleMessages,x.systemPrompt,x.postHistoryInstructions,(x.tags||[]).join(', ')].filter(Boolean).join(' | ').slice(0,300)).join('\n').slice(0,1800);
+        const permissions=capabilities?.get?.()||{};
+        const memories=(permissions.longMemory===false?[]:(d.memories||[]).slice(0,25)).map(x=>'- ['+(x.category||'заметка')+'] '+String(x.text||'').slice(0,300)).join('\n').slice(0,1800);
+        const personas=(permissions.personas===false?[]:(d.personas||[]).slice(0,20)).map(x=>'- '+x.name+(x.active?' [активная]':'')+': '+[x.title,x.description].filter(Boolean).join(' | ').slice(0,400)).join('\n').slice(0,1200);
+        const characters=(permissions.cards===false?[]:(d.characters||[]).slice(0,25)).map(x=>'- '+x.name+': '+[x.description,x.personality,x.scenario,x.firstMessage,x.exampleMessages,x.systemPrompt,x.postHistoryInstructions,(x.tags||[]).join(', ')].filter(Boolean).join(' | ').slice(0,300)).join('\n').slice(0,1800);
         const archive=messages.map(x=>'['+x.character+'] '+(x.isUser?'Пользователь':'Персонаж')+': '+x.text).join('\n').slice(-4200);
         const stats=`Чатов: ${chats.length}; карточек: ${(d.characters||[]).length}; персон: ${(d.personas||[]).length}; событий: ${(d.events||[]).length}; заметок: ${(d.memories||[]).length}.`;
         const context=[
@@ -42,6 +43,7 @@ export function createCharacterBinding(storage, archiveDb) {
             stats,'ПАМЯТЬ И ПРЕДПОЧТЕНИЯ ПОЛЬЗОВАТЕЛЯ:',memories||'Нет сохранённых заметок.',
             'ПЕРСОНЫ ПОЛЬЗОВАТЕЛЯ И ИХ ОПИСАНИЯ:',personas||'Персоны не проиндексированы.',
             'КАРТОЧКИ ПЕРСОНАЖЕЙ И ИХ ОПИСАНИЯ:',characters||'Карточки не проиндексированы.',
+            'СКРЫТЫЕ ПЕРСОНЫ И ЛИЧНЫЕ ИНСТРУКЦИИ LOAD:',hidden||'Нет активных скрытых персон.',
             'ФРАГМЕНТЫ АРХИВА:',archive||'Переписки не проиндексированы.',
             'ПРАВИЛО: сведения могут быть неполными. Отделяй подтверждённые факты от догадок. Не заявляй о доступе к данным вне Tavern.'
         ].join('\n\n');
