@@ -175,7 +175,9 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
       requirePermission('messageModeration');
       const backup=(storage.get().backups||[]).find(x=>x.id===id&&x.kind==='message');
       if(!backup)throw new Error('Резервная копия сообщения не найдена.');
-      const record=JSON.parse(backup.content);
+      const stored=backup.encoding==='indexeddb'?await archiveDb.getBackup(backup.indexedBackupId):null;
+      const record=stored?.content||(backup.content?JSON.parse(backup.content):null);
+      if(!record)throw new Error('Содержимое резервной копии недоступно.');
       const live=globalThis.SillyTavern?.getContext?.()||context;
       if(String(live?.chatId||'')!==record.chatId||String(live?.groupId||'')!==record.groupId)throw new Error('Открой исходный чат, из которого удалили сообщение.');
       if(!Array.isArray(live?.chat))throw new Error('Нет открытого чата.');
