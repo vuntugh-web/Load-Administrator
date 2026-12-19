@@ -176,11 +176,12 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
       const backup=(storage.get().backups||[]).find(x=>x.id===id&&x.kind==='message');
       if(!backup)throw new Error('Резервная копия сообщения не найдена.');
       const record=JSON.parse(backup.content);
-      if(String(context?.chatId||'')!==record.chatId||String(context?.groupId||'')!==record.groupId)throw new Error('Открой исходный чат, из которого удалили сообщение.');
-      if(!Array.isArray(context?.chat))throw new Error('Нет открытого чата.');
-      context.chat.splice(Math.min(record.index,context.chat.length),0,record.message);
-      await context.saveChat?.();
-      await context.printMessages?.();
+      const live=globalThis.SillyTavern?.getContext?.()||context;
+      if(String(live?.chatId||'')!==record.chatId||String(live?.groupId||'')!==record.groupId)throw new Error('Открой исходный чат, из которого удалили сообщение.');
+      if(!Array.isArray(live?.chat))throw new Error('Нет открытого чата.');
+      live.chat.splice(Math.min(record.index,live.chat.length),0,record.message);
+      await live.saveChat?.();
+      await live.printMessages?.();
       capabilities.audit('MESSAGE_RESTORED_FROM_PANEL',{backupId:id,index:record.index,chatId:record.chatId});
       return {message:'Сообщение восстановлено.'};
     },
