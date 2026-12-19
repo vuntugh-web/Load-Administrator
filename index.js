@@ -47,7 +47,7 @@ jQuery(async () => {
     const memory=createMemoryManager(storage,archiveDb);
     const capabilities=createCapabilities(storage);
     const privateSpace=createPrivateSpace(storage);
-    const adminActions=createAdminActions({storage,privateSpace,capabilities});
+    const adminActions=createAdminActions({storage,privateSpace,capabilities,context});
     const binding=createCharacterBinding(storage,archiveDb,capabilities);
     restoreLoadTheme();
     const observer=createObserver(context,storage,capabilities);
