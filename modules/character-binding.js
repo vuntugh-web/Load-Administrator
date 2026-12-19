@@ -39,7 +39,7 @@ export function createCharacterBinding(storage, archiveDb, capabilities=null, pr
             'Длительность текущей сессии: '+Math.floor(time.sessionDurationMs/60000)+' мин.',
             time.previousLastSeenAt?'До текущего посещения пользователь отсутствовал в Tavern примерно '+Math.floor((time.previousAbsenceMs||0)/60000)+' мин. Последняя отметка активности: '+new Date(time.previousLastSeenAt).toLocaleString('ru-RU')+'.':'История отсутствия пока не накоплена.',
             'Это время браузера/устройства, а не мониторинг других приложений. Не делай выводов о том, чем пользователь занимался вне Tavern.'
-        ].join('\\n'):'Время присутствия пока недоступно.';
+        ].join('\n'):'Время присутствия пока недоступно.';
 
         const memories=(permissions.longMemory===false?[]:(d.memories||[]).slice(0,25)).map(x=>'- ['+(x.category||'заметка')+'] '+String(x.text||'').slice(0,300)).join('\n').slice(0,1800);
         const personas=(permissions.personas===false?[]:(d.personas||[]).slice(0,20)).map(x=>'- '+x.name+(x.active?' [активная]':'')+': '+[x.title,x.description].filter(Boolean).join(' | ').slice(0,400)).join('\n').slice(0,1200);
