@@ -28,6 +28,8 @@ export function createAdminActions({storage,privateSpace,capabilities,context}) 
   }
   function requirePermission(id){if(!capabilities.allows(id))throw new Error('Полномочие отключено: '+id);}
   function requireString(v,label){if(typeof v!=='string'||!v.trim())throw new Error('Не указано поле: '+label);return v.trim();}
+  function assertKnownCard(avatar){const known=(storage.get().characters||[]).some(x=>x.avatar===avatar);if(!known)throw new Error('Карточка не найдена в локальном индексе. Сначала обнови индекс карточек.');}
+  async function assertKnownChat(avatar,fileName){assertKnownCard(avatar);const list=await post('/api/characters/chats',{avatar_url:avatar,simple:true});const wanted=fileName.replace(/\\.jsonl$/i,'')+'.jsonl';if(!Array.isArray(list)||!list.some(x=>x.file_name===wanted))throw new Error('Чат не найден у выбранной карточки. Проверь точное имя и обнови индекс.');}
   async function execute(item) {
     const d=item.details||{};
     switch(item.type) {
@@ -36,6 +38,8 @@ export function createAdminActions({storage,privateSpace,capabilities,context}) 
         const oldName=requireString(d.oldFileName,'oldFileName').replace(/\.jsonl$/i,'');
         const newName=requireString(d.newFileName,'newFileName').replace(/[\\/]/g,'').slice(0,120);
         if(oldName===newName) throw new Error('Новое имя совпадает со старым.');
+        if(/[\\\\/]/.test(oldName)||/[\\\\/]/.test(newName)) throw new Error('В имени чата запрещены символы пути.');
+        await assertKnownChat(avatar,oldName);
         await backupChat(avatar,oldName,false);
         let result;
         if(String(context?.chatId||'')===oldName && !context?.groupId && typeof context.renameChat==='function') { await context.renameChat(oldName,newName); result={sanitizedFileName:newName}; }
@@ -64,6 +68,7 @@ export function createAdminActions({storage,privateSpace,capabilities,context}) 
       }
       case 'editCard': {
         requirePermission('cards'); const avatar=requireString(d.avatar_url,'avatar_url');
+        assertKnownCard(avatar);
         const field=requireString(d.field,'field');
         if(!EDITABLE_CARD_FIELDS.has(field)) throw new Error('Это поле карточки запрещено для редактирования.');
         const char=await post('/api/characters/get',{avatar_url:avatar});
@@ -77,6 +82,7 @@ export function createAdminActions({storage,privateSpace,capabilities,context}) 
       }
       case 'deleteCard': {
         requirePermission('cards'); const avatar=requireString(d.avatar_url,'avatar_url');
+        assertKnownCard(avatar);
         if(d.deleteChats===true) throw new Error('Удаление карточки вместе со всеми чатами пока заблокировано. Сначала удали или сохрани чаты отдельно.');
         await backupCard(avatar);
         if(String(context?.characters?.[context?.characterId]?.avatar||'')===avatar) throw new Error('Сначала переключись с этой карточки на другого персонажа.');
