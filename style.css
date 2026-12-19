@@ -8,7 +8,7 @@
 .la-status span{opacity:.65;font-size:.8em}
 .la-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .la-grid button{padding:9px;border:1px solid #78628e;border-radius:7px;background:rgba(111,78,139,.2);color:inherit}
-.la-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0}
+.la-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0}
 .la-stats div{padding:9px 4px;text-align:center;border:1px solid rgba(168,139,194,.3);border-radius:7px}
 .la-stats b,.la-stats span{display:block}.la-stats b{color:#d9c4ed;font-size:1.25em}.la-stats span{font-size:.7em;opacity:.7}
 .la-body h4{color:#d9c4ed;margin:14px 0 6px}.la-item{padding:7px;margin:4px 0;border-left:2px solid #9a78b4;background:rgba(111,78,139,.12)}
