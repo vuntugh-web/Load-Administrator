@@ -21,7 +21,7 @@ globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,ty
         const capabilities=createCapabilities(storage);
         const binding=createCharacterBinding(storage,archiveDb,capabilities);
         const prefs=binding.getPreferences();
-        if(!prefs.autoInject || !capabilities.allows('readLogs') || !binding.isBoundCharacter(context)) return;
+        if(!prefs.autoInject || !binding.isBoundCharacter(context)) return;
         if(!Array.isArray(chat) || chat.some(m=>m?.name==='LOAD_CONTEXT_INJECTION')) return;
         await liveSyncInstance?.snapshot('PROMPT_GENERATION');
         const prompt=await binding.buildContext(prefs.contextChars);
