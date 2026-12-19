@@ -12,7 +12,7 @@ import { createCapabilities, createPrivateSpace, restoreLoadTheme } from './modu
 import { createAdminActions } from './modules/admin-actions.js';
 import { buildDashboard } from './ui/dashboard.js';
 
-let liveSyncInstance=null;
+let liveSyncInstance=null;\nlet unregisterLoadTool=null;
 globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,type) {
     try {
         const context=SillyTavern.getContext();
@@ -52,7 +52,48 @@ jQuery(async () => {
     restoreLoadTheme();
     const observer=createObserver(context,storage,capabilities);
     liveSyncInstance=createLiveSync(storage,archiveDb,binding);
-    const panel=await buildDashboard({
+
+    if(typeof context.registerFunctionTool==='function') {
+        try {
+            context.registerFunctionTool({
+                name:'load_admin_propose_action',
+                displayName:'Load — запросить административное действие',
+                description:'Ты — Load. Используй этот инструмент, когда хочешь предложить административное действие в SillyTavern. Инструмент ТОЛЬКО создаёт заявку в очереди. Он НИКОГДА не выполняет действие. Пользователь должен отдельно нажать «Подтвердить и выполнить» в панели Load Administrator. Не говори, что действие выполнено, пока не получишь результат после одобрения. Используй только известные из контекста avatar_url и точные имена чатов. Не придумывай идентификаторы.',
+                parameters:{
+                    $schema:'http://json-schema.org/draft-04/schema#',
+                    type:'object',
+                    properties:{
+                        action_type:{type:'string',enum:['renameChat','deleteChat','renameCard','editCard','deleteCard'],description:'Тип предлагаемого действия.'},
+                        avatar_url:{type:'string',description:'Точное имя файла аватара карточки из индекса, например character.png.'},
+                        target:{type:'string',description:'Точное имя чата или название карточки для журнала.'},
+                        new_name:{type:'string',description:'Новое имя для переименования чата или карточки.'},
+                        field:{type:'string',enum:['description','personality','scenario','first_mes','mes_example','creator_notes','creator','tags','system_prompt','post_history_instructions'],description:'Разрешённое поле карточки для editCard.'},
+                        value:{type:'string',description:'Новое содержимое поля при editCard.'},
+                        reason:{type:'string',description:'Почему Load предлагает это действие.'}
+                    },
+                    required:['action_type','avatar_url','target','reason']
+                },
+                action:async(args)=>{
+                    const type=args.action_type;
+                    let details={avatar_url:args.avatar_url};
+                    if(type==='renameChat')details={...details,oldFileName:args.target,newFileName:args.new_name};
+                    if(type==='deleteChat')details={...details,fileName:args.target};
+                    if(type==='renameCard')details={...details,newName:args.new_name};
+                    if(type==='editCard')details={...details,field:args.field,value:args.value};
+                    if(type==='deleteCard')details={...details,deleteChats:false};
+                    const item=adminActions.propose(type,args.target,args.reason,details);
+                    return JSON.stringify({status:'pending_approval',proposal_id:item.id,action:type,target:item.target,message:'Заявка создана. Ожидает подтверждения пользователя в панели Load Administrator. Никаких изменений пока не произведено.'});
+                },
+                formatMessage:({action_type,target})=>'Load запрашивает разрешение: '+action_type+' · '+target,
+                shouldRegister:()=>capabilities.allows('suggestions') && typeof context.isToolCallingSupported==='function' && context.isToolCallingSupported(),
+                stealth:false
+            });
+            unregisterLoadTool=()=>context.unregisterFunctionTool?.('load_admin_propose_action');
+        } catch(error) {
+            console.warn('[Load Administrator] Function tool registration failed:',error);
+        }
+    }
+\n    const panel=await buildDashboard({
         storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,
         onScanChat:async()=>{
             const scan=scanCurrentChat(SillyTavern.getContext());
