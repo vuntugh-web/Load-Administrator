@@ -1,6 +1,6 @@
 function requirePermission(capabilities,id){if(!capabilities.allows(id))throw new Error('Полномочие отключено: '+id);}
 function safeText(value,max=12000){if(typeof value!=='string'||value.length>max)throw new Error('Текст должен быть строкой до '+max+' символов.');return value;}
-export function registerLoadActionTool({context,storage,capabilities,binding,adminActions,privateSpace,reminders}){
+export function registerLoadActionTool({context,storage,archiveDb,capabilities,binding,adminActions,privateSpace,reminders}){
  if(typeof context.registerFunctionTool!=='function')return ()=>{};
  const getLiveContext=()=>globalThis.SillyTavern?.getContext?.()||context;
  const openOwnChat=async()=>{
@@ -99,7 +99,9 @@ export function registerLoadActionTool({context,storage,capabilities,binding,adm
     const message=chat[index];
     if(!message)throw new Error('Сообщение уже отсутствует.');
     const record={message:structuredClone(message),index,chatId:String(live.chatId||''),characterId:String(live.characterId??''),groupId:String(live.groupId||''),characterAvatar:live.characters?.[live.characterId]?.avatar||null};
-    const backup=storage.addBackup({kind:'message',target:(message.name||'сообщение')+' · '+record.chatId,content:JSON.stringify(record),contentType:'application/json',messageIndex:index,chatId:record.chatId});
+    const backupId=crypto.randomUUID();
+    await archiveDb.putBackup({id:backupId,kind:'message',target:(message.name||'сообщение')+' · '+record.chatId,content:record,contentType:'application/json',createdAt:Date.now()});
+    const backup=storage.addBackup({kind:'message',target:(message.name||'сообщение')+' · '+record.chatId,contentType:'application/json',encoding:'indexeddb',indexedBackupId:backupId,messageIndex:index,chatId:record.chatId});
     if(typeof live.deleteMessage==='function')await live.deleteMessage(index,undefined,false,false);
     else {chat.splice(index,1);await live.saveChat?.();await live.printMessages?.();}
     capabilities.audit('MESSAGE_DELETED_BY_LOAD',{index,chatId:record.chatId,author:message.name||'unknown',isUser:Boolean(message.is_user),backupId:backup.id});
@@ -109,7 +111,9 @@ export function registerLoadActionTool({context,storage,capabilities,binding,adm
     requirePermission(capabilities,'messageModeration');
     const backup=(storage.get().backups||[]).find(x=>x.id===args.backupId&&x.kind==='message');
     if(!backup)throw new Error('Резервная копия сообщения не найдена.');
-    const record=JSON.parse(backup.content);
+    const stored=backup.encoding==='indexeddb'?await archiveDb.getBackup(backup.indexedBackupId):null;
+    const record=stored?.content||(backup.content?JSON.parse(backup.content):null);
+    if(!record)throw new Error('Содержимое резервной копии недоступно.');
     const live=getLiveContext();
     if(String(live.chatId||'')!==record.chatId||String(live.groupId||'')!==record.groupId)throw new Error('Открой исходный чат, из которого удалили сообщение, затем повтори восстановление.');
     live.chat.splice(Math.min(record.index,live.chat.length),0,record.message);
