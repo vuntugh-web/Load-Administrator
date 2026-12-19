@@ -30,10 +30,10 @@ export function createCharacterBinding(storage, archiveDb) {
         const b=get(),d=storage.get(),chats=await archiveDb.all();
         const messages=chats.slice().sort((a,z)=>(z.indexedAt||0)-(a.indexedAt||0))
             .flatMap(c=>(c.messages||[]).slice(-20).map(m=>({character:c.characterName||'Персонаж',isUser:Boolean(m.isUser),text:String(m.text||'').slice(0,350)}))).slice(0,35);
-        const memories=(d.memories||[]).slice(0,60).map(x=>`- [${x.category||'заметка'}] ${String(x.text||'').slice(0,500)}`).join('\n');
-        const personas=(d.personas||[]).slice(0,40).map(x=>`- ${x.name}${x.active?' [активная]':''}: ${[x.title,x.description].filter(Boolean).join(' | ').slice(0,900)}`).join('\n');
-        const characters=(d.characters||[]).slice(0,70).map(x=>`- ${x.name}: ${[x.description,x.personality,x.scenario,x.firstMessage,x.exampleMessages,x.systemPrompt,x.postHistoryInstructions,(x.tags||[]).join(', ')].filter(Boolean).join(' | ').slice(0,650)}`).join('\n');
-        const archive=messages.map(x=>`[${x.character}] ${x.isUser?'Пользователь':'Персонаж'}: ${x.text}`).join('\n');
+        const memories=(d.memories||[]).slice(0,25).map(x=>'- ['+(x.category||'заметка')+'] '+String(x.text||'').slice(0,300)).join('\n').slice(0,1800);
+        const personas=(d.personas||[]).slice(0,20).map(x=>'- '+x.name+(x.active?' [активная]':'')+': '+[x.title,x.description].filter(Boolean).join(' | ').slice(0,400)).join('\n').slice(0,1200);
+        const characters=(d.characters||[]).slice(0,25).map(x=>'- '+x.name+': '+[x.description,x.personality,x.scenario,x.firstMessage,x.exampleMessages,x.systemPrompt,x.postHistoryInstructions,(x.tags||[]).join(', ')].filter(Boolean).join(' | ').slice(0,300)).join('\n').slice(0,1800);
+        const archive=messages.map(x=>'['+x.character+'] '+(x.isUser?'Пользователь':'Персонаж')+': '+x.text).join('\n').slice(-4200);
         const stats=`Чатов: ${chats.length}; карточек: ${(d.characters||[]).length}; персон: ${(d.personas||[]).length}; событий: ${(d.events||[]).length}; заметок: ${(d.memories||[]).length}.`;
         const context=[
             LOAD_SYSTEM_PROFILE,
