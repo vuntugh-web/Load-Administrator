@@ -1,4 +1,4 @@
-export function createObserver(context, storage) {
+export function createObserver(context, storage, capabilities=null) {
     let started=false;
     const handlers=[];
     function start() {
@@ -8,12 +8,12 @@ export function createObserver(context, storage) {
             'CHARACTER_EDITED','CHARACTER_DELETED','PRESET_CHANGED','MAIN_API_CHANGED'];
         for(const name of names) {
             const type=context.event_types[name]; if(!type) continue;
-            const handler=data => storage.addEvent({
+            const handler=data => { if(capabilities && !capabilities.allows('changeTracking')) return; storage.addEvent({
                 type:name,timestamp:Date.now(),
                 chatId:SillyTavern.getContext().chatId ?? null,
                 characterId:SillyTavern.getContext().characterId ?? null,
                 summary:summarize(data)
-            });
+            }); };
             context.eventSource.on(type,handler); handlers.push([type,handler]);
         }
     }
