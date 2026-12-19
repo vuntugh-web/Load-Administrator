@@ -11,6 +11,7 @@ A local-first SillyTavern extension that gives a bound character the Load person
 - Controls for automatic injection and live synchronization.
 - Local context size is capped to keep prompts bounded.
 - Disable hook detaches live event listeners.
+- Tavern Monitor: reports the active character/chat, model/API metadata, character/group counts, and extension inventory when the local SillyTavern discovery endpoint is available. It does not toggle or install other extensions.
 
 ## v0.3.0 features
 - Character Binding: bind Load's identity to an indexed character card.
@@ -41,6 +42,7 @@ Click **Load, проанализируй мои архивы** to ask the curren
 - User-managed memories and model-assisted archive analysis.
 - Event observations, archive statistics, and JSON backup export.
 - Automatic prompt injection for the bound card only.
+- Read-only Tavern and extension inventory monitor.
 - Destructive source-chat/card actions, full extension installation/removal, group-chat archive discovery, and arbitrary server filesystem access are not implemented.
 - The extension does not bypass SillyTavern permissions or read arbitrary device files, credentials, other apps, or hidden logs.
 - The model does not run continuously in the background. Analysis is triggered by the user; automatic prompt injection happens only during generation with the bound card.
