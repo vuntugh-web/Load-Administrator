@@ -1,4 +1,4 @@
-export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanArchives,onExport,onClear,onAnalyze}) {
+export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanArchives,onExport,onClear,onAnalyze,onMonitor}) {
     const root=document.createElement('section'); root.id='load-admin-root'; root.className='load-admin';
     root.innerHTML=`<details open><summary><span class="la-mark">L</span> LOAD ADMINISTRATOR <small>v0.4.0 · YANDERE CORE</small></summary>
     <div class="la-body"><div class="la-status">ЛИЧНАЯ КОНСОЛЬ LOAD <span>ЛОКАЛЬНАЯ ПАМЯТЬ · ПОДТВЕРЖДЕНИЕ ОПАСНЫХ ДЕЙСТВИЙ</span></div>
@@ -9,6 +9,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <button class="menu_button" data-a="prompt">Сформировать контекст и скопировать вручную</button>
     <div class="la-options"><label><input type="checkbox" id="la-auto-inject"> Автоматически добавлять память Load в запросы к привязанной карточке</label><label><input type="checkbox" id="la-auto-sync"> Автоматически сохранять новые сообщения в локальный архив</label></div>
     <button class="menu_button" data-a="analyze">Load, проанализируй мои архивы</button>
+    <h4>Монитор Tavern</h4><button class="menu_button" data-a="monitor">Проверить состояние Tavern и расширения</button><div id="la-monitor" class="la-list">Монитор ещё не запускался.</div>
     <div class="la-progress" id="la-progress">Готово к работе.</div><div class="la-stats" id="la-stats"></div>
     <div class="la-grid"><button data-a="archives">Индексировать все архивы персонажей</button><button data-a="chat">Просканировать текущий чат</button><button data-a="chars">Индексировать карточки персонажей</button><button data-a="export">Экспортировать резервную копию</button></div>
     <h4>Обзор переписок и привязанностей</h4><div id="la-overview" class="la-list">Пока нет данных.</div>
@@ -66,7 +67,13 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
                 toastr.success('Личность и доступный контекст Load скопированы. Вставь их в чат привязанной карточки.');
             }
             if(b.dataset.a==='memory'){const input=root.querySelector('#la-memory-input');memory.add(input.value);input.value='';toastr.success('Запись сохранена локально.');}
-            if(b.dataset.a==='analyze'){root.querySelector('#la-progress').textContent='Load анализирует локальный архив через выбранную модель…';const result=await onAnalyze();root.querySelector('#la-progress').textContent='Анализ завершён и сохранён в память Load.';toastr.success('Load завершил анализ.');}
+            if(b.dataset.a==='analyze'){root.querySelector('#la-progress').textContent='Load анализирует локальный архив через выбранную модель…';await onAnalyze();root.querySelector('#la-progress').textContent='Анализ завершён и сохранён в память Load.';toastr.success('Load завершил анализ.');}
+            if(b.dataset.a==='monitor'){
+                root.querySelector('#la-monitor').textContent='Проверяю Tavern…';
+                const s=await onMonitor();
+                const extensions=s.extensions.map(x=>`<div class="la-item">${esc(x.name)} <small>${esc(x.type)} · ${x.enabled===false?'отключено':'состояние не определено'}</small></div>`).join('');
+                root.querySelector('#la-monitor').innerHTML=`<div class="la-item">Карточек: ${s.characterCount} · групп: ${s.groupCount} · сообщений в открытом чате: ${s.currentMessages}</div><div class="la-item">Активный персонаж: ${esc(s.activeCharacter||'не выбран')} · API: ${esc(s.api)} · модель: ${esc(s.model)}</div><div class="la-item">Найдено расширений: ${s.extensions.length}</div>${extensions||'<i>Список расширений недоступен.</i>'}${s.extensionError?`<small>Не удалось получить список расширений: ${esc(s.extensionError)}</small>`:''}`;
+            }
             if(b.dataset.a==='export')await onExport();
             if(b.dataset.a==='clear'&&confirm('Очистить память, индекс архивов и наблюдения Load? Исходные чаты и карточки Tavern не затрагиваются.')){await onClear();binding.set(null);toastr.info('Локальные данные Load очищены.');}
             await render();
