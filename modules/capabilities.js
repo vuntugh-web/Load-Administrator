@@ -11,7 +11,11 @@ export const CAPABILITIES = [
   {id:'cards',label:'Управление карточками',group:'Управление Tavern'},
   {id:'chats',label:'Управление чатами',group:'Управление Tavern'},
   {id:'hiddenActions',label:'Скрытые действия',group:'Поведение'},
-  {id:'selfDevelopment',label:'Саморазвитие',group:'Поведение'}
+  {id:'selfDevelopment',label:'Саморазвитие',group:'Поведение'},
+  {id:'messageModeration',label:'Удаление и восстановление сообщений',group:'Автономные действия'},
+  {id:'nativePersonas',label:'Управление системными персонами',group:'Управление Tavern'},
+  {id:'openOwnChat',label:'Открытие собственного чата',group:'Автономные действия'},
+  {id:'reminders',label:'Напоминания и самостоятельный контакт',group:'Поведение'}
 ];
 const defaults = Object.fromEntries(CAPABILITIES.map(x=>[x.id,true]));
 const dangerous = new Set(['deleteChat','deleteCard','editCard','editPersona','switchPersona','applyCustomCss','changeWallpaper']);
