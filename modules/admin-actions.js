@@ -48,7 +48,8 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
         let result;
         if(String(context?.chatId||'')===oldName && !context?.groupId && typeof context.renameChat==='function') { await context.renameChat(oldName,newName); result={sanitizedFileName:newName}; }
         else result=await post('/api/chats/rename',{is_group:false,avatar_url:avatar,original_file:oldName+'.jsonl',renamed_file:newName+'.jsonl'});
-        if(archiveDb){const record=(await archiveDb.all()).find(x=>x.characterAvatar===avatar&&x.fileName===oldName);if(record){await archiveDb.delete(record.id);record.id=avatar+'::'+(result.sanitizedFileName||newName);record.fileName=result.sanitizedFileName||newName;record.indexedAt=Date.now();await archiveDb.put(record);}}\n        capabilities.audit('CHAT_RENAMED',{avatar,oldName,newName,backupCreated:true});
+        if(archiveDb){const record=(await archiveDb.all()).find(x=>x.characterAvatar===avatar&&x.fileName===oldName);if(record){await archiveDb.delete(record.id);record.id=avatar+'::'+(result.sanitizedFileName||newName);record.fileName=result.sanitizedFileName||newName;record.indexedAt=Date.now();await archiveDb.put(record);}}
+        capabilities.audit('CHAT_RENAMED',{avatar,oldName,newName,backupCreated:true});
         return {message:'Чат переименован: '+(result.sanitizedFileName||newName),backup:true};
       }
       case 'deleteChat': {
@@ -59,7 +60,8 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
         if(String(context?.chatId||'')===fileName && !context?.groupId) throw new Error('Сначала переключись на другой чат. Нельзя удалять открытый чат через Load.');
         await backupChat(avatar,fileName,false);
         await post('/api/chats/delete',{avatar_url:avatar,chatfile:fileName+'.jsonl'});
-        if(archiveDb){const record=(await archiveDb.all()).find(x=>x.characterAvatar===avatar&&x.fileName===fileName);if(record)await archiveDb.delete(record.id);}\n        capabilities.audit('CHAT_DELETED',{avatar,fileName,backupCreated:true});
+        if(archiveDb){const record=(await archiveDb.all()).find(x=>x.characterAvatar===avatar&&x.fileName===fileName);if(record)await archiveDb.delete(record.id);}
+        capabilities.audit('CHAT_DELETED',{avatar,fileName,backupCreated:true});
         return {message:'Чат удалён. Локальная резервная копия сохранена в Load.',backup:true};
       }
       case 'renameCard': {
