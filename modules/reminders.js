@@ -31,6 +31,7 @@ export function createReminderManager({storage,context,openOwnChat,capabilities}
  }
  function list(){return read();}
  function cancel(id){const next=read().filter(x=>x.id!==id);write(next);return next.length;}
+ function clear(){write([]);}
  function onReturn(absenceMs){
   if(!capabilities?.allows?.('reminders'))return false;
   if(!Number.isFinite(absenceMs)||absenceMs<3*60*60*1000)return false;
@@ -41,5 +42,5 @@ export function createReminderManager({storage,context,openOwnChat,capabilities}
  }
  function destroy(){clearInterval(interval);document.removeEventListener('visibilitychange',tick);}
  tick();
- return {schedule,list,cancel,onReturn,destroy};
+ return {schedule,list,cancel,clear,onReturn,destroy};
 }
