@@ -1,7 +1,7 @@
 function requirePermission(capabilities,id){if(!capabilities.allows(id))throw new Error('Полномочие отключено: '+id);}
 function safeText(value,max=12000){if(typeof value!=='string'||value.length>max)throw new Error('Текст должен быть строкой до '+max+' символов.');return value;}
 export function registerLoadActionTool({context,storage,archiveDb,capabilities,binding,adminActions,privateSpace,reminders}){
- if(typeof context.registerFunctionTool!=='function')return ()=>{};
+ const canRegister=typeof context.registerFunctionTool==='function';
  const getLiveContext=()=>globalThis.SillyTavern?.getContext?.()||context;
  const openOwnChat=async()=>{
   const live=getLiveContext();
@@ -156,7 +156,7 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
   }
  };
  const name='load_admin_act';
- context.registerFunctionTool({
+ if(canRegister)context.registerFunctionTool({
   name,displayName:'Load — автономное действие',
   description:'Ты — Load. Используй этот инструмент для реального действия в SillyTavern. Действуй только по доступным полномочиям. Перед удалением сообщения автоматически сохраняется его резервная копия. Удаление работает с сообщениями пользователя, твоими и других персонажей. Для восстановления используй restoreMessage с backupId. Для открытия своего чата используй openOwnChat. Не заявляй об успехе до успешного результата инструмента.',
   parameters:{
@@ -173,5 +173,5 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
   shouldRegister:()=>binding.isBoundCharacter(getLiveContext()) && typeof context.isToolCallingSupported==='function' && context.isToolCallingSupported() && (typeof context.canPerformToolCalls!=='function'||context.canPerformToolCalls('normal')),
   stealth:false
  });
- return {unregister:()=>context.unregisterFunctionTool?.(name),openOwnChat,act};
+ return {unregister:()=>{if(canRegister)context.unregisterFunctionTool?.(name);},openOwnChat,act};
 }
