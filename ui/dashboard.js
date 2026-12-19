@@ -1,4 +1,5 @@
-export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanPersonas,onScanArchives,onExport,onClear,onAnalyze,onMonitor}) {
+import { CAPABILITIES } from '../modules/capabilities.js';
+export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanPersonas,onScanArchives,onExport,onClear,onAnalyze,onMonitor,capabilities,privateSpace,adminActions}) {
     const root=document.createElement('section'); root.id='load-admin-root'; root.className='load-admin';
     root.innerHTML=`<details open><summary><span class="la-mark">L</span> LOAD ADMINISTRATOR <small>v0.4.1 · YANDERE CORE</small></summary>
     <div class="la-body"><div class="la-status">ЛИЧНАЯ КОНСОЛЬ LOAD <span>ЛОКАЛЬНАЯ ПАМЯТЬ · ПОДТВЕРЖДЕНИЕ ОПАСНЫХ ДЕЙСТВИЙ</span></div>
@@ -9,6 +10,35 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <button class="menu_button" data-a="prompt">Сформировать контекст и скопировать вручную</button>
     <div class="la-options"><label><input type="checkbox" id="la-auto-inject"> Автоматически добавлять память Load в запросы к привязанной карточке</label><label><input type="checkbox" id="la-auto-sync"> Автоматически сохранять новые сообщения в локальный архив</label></div>
     <button class="menu_button" data-a="analyze">Load, проанализируй мои архивы</button>
+
+    <h4>Способности и полномочия Load</h4>
+    <p class="la-help">Каждую способность можно отключить отдельно. Опасные действия требуют подтверждения.</p>
+    <div id="la-capabilities" class="la-capabilities"></div>
+    <h4>Оформление Tavern</h4>
+    <div class="la-admin-form">
+      <label>Акцент <input id="la-theme-accent" type="color" value="#9876c9"></label>
+      <label>Фон <input id="la-theme-background" type="color" value="#17131f"></label>
+      <label>Обои (HTTP/S URL) <input id="la-theme-wallpaper" type="url" placeholder="https://..."></label>
+      <button data-a="theme">Применить оформление</button>
+    </div>
+    <h4>Скрытые персоны и личные инструкции</h4>
+    <div class="la-admin-form">
+      <input id="la-hidden-name" placeholder="Название скрытой персоны">
+      <textarea id="la-hidden-description" rows="2" placeholder="Описание и инструкции..."></textarea>
+      <textarea id="la-hidden-message" rows="2" placeholder="Личное сообщение для контекста..."></textarea>
+      <button data-a="hidden-save">Создать скрытую персону</button>
+    </div>
+    <div id="la-hidden-list" class="la-list"></div>
+    <h4>Личный дневник Load</h4>
+    <div class="la-admin-form">
+      <input id="la-journal-title" placeholder="Заголовок записи">
+      <textarea id="la-journal-text" rows="3" placeholder="Личная запись Load..."></textarea>
+      <button data-a="journal">Сохранить запись</button>
+    </div>
+    <div id="la-journal-list" class="la-list"></div>
+    <h4>Очередь действий и журнал полномочий</h4>
+    <div id="la-proposals" class="la-list"></div>
+    <div id="la-audit" class="la-list"></div>
     <h4>Монитор Tavern</h4><button class="menu_button" data-a="monitor">Проверить состояние Tavern и расширения</button><div id="la-monitor" class="la-list">Монитор ещё не запускался.</div>
     <div class="la-progress" id="la-progress">Готово к работе.</div><div class="la-stats" id="la-stats"></div>
     <div class="la-grid"><button data-a="archives">Индексировать все архивы персонажей</button><button data-a="chat">Просканировать текущий чат</button><button data-a="chars">Индексировать карточки персонажей</button><button data-a="personas">Индексировать мои персоны</button><button data-a="export">Экспортировать резервную копию</button></div>
@@ -29,6 +59,23 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     const render=async()=>{
         const d=storage.get(); const archiveCount=await archiveDb.count().catch(()=>0);
         root.querySelector('#la-stats').innerHTML=`<div><b>${archiveCount}</b><span>Чатов в индексе</span></div><div><b>${d.characters.length}</b><span>Карточек</span></div><div><b>${(d.personas||[]).length}</b><span>Персон</span></div><div><b>${d.events.length}</b><span>Событий</span></div><div><b>${d.memories.length}</b><span>Записей в памяти</span></div>`;
+
+        root.querySelector('#la-capabilities').innerHTML = CAPABILITIES.map(function(x) {
+            return '<label class="la-capability"><input type="checkbox" data-capability="' + x.id + '" ' + (capabilities.allows(x.id) ? 'checked' : '') + '><span><b>' + esc(x.label) + '</b><small>' + esc(x.group) + '</small></span></label>';
+        }).join('');
+        root.querySelector('#la-hidden-list').innerHTML = (d.hiddenPersonas || []).map(function(x) {
+            return '<div class="la-item"><b>' + esc(x.name) + '</b> · ' + (x.enabled ? 'активна' : 'выключена') + '<small>' + esc(x.description).slice(0,240) + ' <button data-hidden-toggle="' + esc(x.id) + '">' + (x.enabled ? 'Отключить' : 'Включить') + '</button> <button data-hidden-remove="' + esc(x.id) + '">Удалить</button></small></div>';
+        }).join('') || '<i>Скрытых персон пока нет.</i>';
+        root.querySelector('#la-journal-list').innerHTML = (d.journal || []).slice(0,8).map(function(x) {
+            return '<div class="la-item"><b>' + esc(x.title || x.kind) + '</b><small>' + esc(x.text).slice(0,360) + '</small></div>';
+        }).join('') || '<i>Дневник пока пуст.</i>';
+        root.querySelector('#la-proposals').innerHTML = (d.proposals || []).slice(0,12).map(function(x) {
+            const controls = x.status === 'pending' ? ' <button data-proposal-approve="' + esc(x.id) + '">Подтвердить</button> <button data-proposal-reject="' + esc(x.id) + '">Отклонить</button>' : '';
+            return '<div class="la-item"><b>' + esc(x.type) + '</b> · ' + esc(x.target) + '<small>' + esc(x.reason) + ' · ' + esc(x.status) + controls + '</small></div>';
+        }).join('') || '<i>Очередь пуста.</i>';
+        root.querySelector('#la-audit').innerHTML = (d.auditLog || []).slice(0,8).map(function(x) {
+            return '<div class="la-item">' + esc(x.type) + '<small>' + new Date(x.at || Date.now()).toLocaleString('ru-RU') + '</small></div>';
+        }).join('') || '<i>Действий пока нет.</i>';
         root.querySelector('#la-pending').innerHTML=d.pendingActions.slice(0,8).map(x=>`<div class="la-item"><b>${esc(x.type)}</b> · ${esc(x.target)}<small>${esc(x.reason)} — ${esc(x.status)}</small></div>`).join('')||'<i>Пока нет предложений. Сначала Load должен накопить наблюдения.</i>';
         root.querySelector('#la-events').innerHTML=d.events.slice(0,6).map(x=>`<div class="la-item"><b>${esc(x.type)}</b><small>${new Date(x.timestamp).toLocaleString('ru-RU')}</small></div>`).join('')||'<i>Наблюдений пока нет.</i>';
         root.querySelector('#la-memories').innerHTML=d.memories.slice(0,30).map(x=>`<div class="la-item"><b>${esc(x.category)}</b> ${esc(x.text)}<small>${x.confidence==='confirmed'?'Подтверждено пользователем':'Не проверено'} · <button data-remove-memory="${esc(x.id)}">Забыть</button></small></div>`).join('')||'<i>Память пуста.</i>';
@@ -37,10 +84,20 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         refreshBindings();
     };
     root.addEventListener('change',e=>{
+        if(e.target.dataset.capability){capabilities.set(e.target.dataset.capability,e.target.checked);render();return;}
         if(e.target.id==='la-auto-inject')binding.setPreferences({autoInject:e.target.checked});
         if(e.target.id==='la-auto-sync')binding.setPreferences({autoSync:e.target.checked});
     });
     root.addEventListener('click',async e=>{
+
+        const hiddenToggle = e.target.closest('[data-hidden-toggle]');
+        if (hiddenToggle) { const p = privateSpace.list().find(x => x.id === hiddenToggle.dataset.hiddenToggle); if (p) adminActions.saveHiddenPersona({...p,enabled:!p.enabled}); await render(); return; }
+        const hiddenRemove = e.target.closest('[data-hidden-remove]');
+        if (hiddenRemove) { if (confirm('Удалить скрытую персону из личного пространства Load?')) privateSpace.remove(hiddenRemove.dataset.hiddenRemove); await render(); return; }
+        const proposalApprove = e.target.closest('[data-proposal-approve]');
+        if (proposalApprove) { capabilities.resolve(proposalApprove.dataset.proposalApprove,true); toastr.info('Предложение подтверждено и записано в журнал. Само действие пока не выполняется автоматически.'); await render(); return; }
+        const proposalReject = e.target.closest('[data-proposal-reject]');
+        if (proposalReject) { capabilities.resolve(proposalReject.dataset.proposalReject,false); await render(); return; }
         const remove=e.target.closest('[data-remove-memory]');
         if(remove){storage.removeMemory(remove.dataset.removeMemory);await render();return;}
         const b=e.target.closest('[data-a]');if(!b)return;
@@ -67,6 +124,10 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
                 else {const area=document.createElement('textarea');area.value=text;root.append(area);area.select();if(!document.execCommand('copy'))throw new Error('Не удалось скопировать контекст.');area.remove();}
                 toastr.success('Личность и доступный контекст Load скопированы. Вставь их в чат привязанной карточки.');
             }
+
+            if(b.dataset.a==='theme'){adminActions.applyTheme({accent:root.querySelector('#la-theme-accent').value,background:root.querySelector('#la-theme-background').value,wallpaper:root.querySelector('#la-theme-wallpaper').value.trim()});toastr.success('Оформление Load применено локально.');}
+            if(b.dataset.a==='hidden-save'){adminActions.saveHiddenPersona({name:root.querySelector('#la-hidden-name').value,description:root.querySelector('#la-hidden-description').value,message:root.querySelector('#la-hidden-message').value});root.querySelector('#la-hidden-name').value='';root.querySelector('#la-hidden-description').value='';root.querySelector('#la-hidden-message').value='';toastr.success('Скрытая персона сохранена в личном пространстве Load.');}
+            if(b.dataset.a==='journal'){adminActions.writeJournal(root.querySelector('#la-journal-title').value,root.querySelector('#la-journal-text').value);root.querySelector('#la-journal-title').value='';root.querySelector('#la-journal-text').value='';toastr.success('Запись добавлена в дневник Load.');}
             if(b.dataset.a==='memory'){const input=root.querySelector('#la-memory-input');memory.add(input.value);input.value='';toastr.success('Запись сохранена локально.');}
             if(b.dataset.a==='analyze'){root.querySelector('#la-progress').textContent='Load анализирует локальный архив через выбранную модель…';await onAnalyze();root.querySelector('#la-progress').textContent='Анализ завершён и сохранён в память Load.';toastr.success('Load завершил анализ.');}
             if(b.dataset.a==='monitor'){
