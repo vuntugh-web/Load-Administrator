@@ -1,8 +1,17 @@
 # Load Administrator — Personal Administrator
 
-**Version 0.5.0**
+**Version 0.6.0**
 
 A local-first SillyTavern extension for a bound Load character. It indexes accessible local chat archives, stores persistent memory, tracks selected Tavern events, injects a bounded context into the bound character's prompts, and provides a granular capability console.
+
+## v0.6.0
+- Approval-gated action executor using SillyTavern's current local API routes.
+- Executes chat rename/delete and character rename/edit/delete operations after explicit confirmation.
+- Creates local backups before each destructive or modifying operation; backups can be downloaded from the dashboard.
+- Validates character/chat targets against the indexed character list and SillyTavern chat list.
+- Refuses to delete the currently open chat or rename/delete the currently active character to avoid stale UI state.
+- Card deletion preserves associated chat histories. Deleting a character together with chats is deliberately blocked.
+- Group chat CRUD and native persona editing are not yet implemented.
 
 ## v0.5.0
 - Individual on/off switches for 12 Load capabilities: long-term memory, change tracking, relationship analysis, appearance, suggestions, jealousy, log reading, persona management, card management, chat management, hidden actions, and self-development.
