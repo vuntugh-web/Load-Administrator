@@ -1,56 +1,48 @@
-# Load Administrator — Yandere Core
+# Load Administrator — Personal Administrator
 
-**Version 0.4.1**
+**Version 0.5.0**
 
-A local-first SillyTavern extension that gives a bound character the Load persona, locally indexes chats and character cards, synchronizes the active chat, and injects Load's saved context into prompts for the bound card.
+A local-first SillyTavern extension for a bound Load character. It indexes accessible local chat archives, stores persistent memory, tracks selected Tavern events, injects a bounded context into the bound character's prompts, and provides a granular capability console.
 
-## New in 0.4.0
-- Automatic prompt injection through SillyTavern's documented `generate_interceptor` API. The Load context is injected only when the bound character is the active character and automatic injection is enabled.
-- Automatic local synchronization of the active chat after message, edit, delete, and chat-change events (toggle in the dashboard).
-- Model-assisted archive analysis on demand using the currently selected SillyTavern generation API. The analysis is stored as inferred memory, not as confirmed fact.
-- Controls for automatic injection and live synchronization.
-- Local context size is capped to keep prompts bounded.
-- Disable hook detaches live event listeners.
-- User Persona indexing: reads persona names and descriptions exposed by SillyTavern settings and includes them in Load's context.
-- Tavern Monitor: reports the active character/chat, model/API metadata, character/group counts, and extension inventory when the local SillyTavern discovery endpoint is available. It does not toggle or install other extensions.
+## v0.5.0
+- Individual on/off switches for 12 Load capabilities: long-term memory, change tracking, relationship analysis, appearance, suggestions, jealousy, log reading, persona management, card management, chat management, hidden actions, and self-development.
+- Local private space for Load: hidden persona-like instruction profiles, personal notes, journal entries, and audit history. These profiles are private extension records injected into Load's context; they are not native SillyTavern personas and do not silently switch the active user persona.
+- Local appearance controls: accent/background colors and optional HTTP(S) wallpaper. The selected theme is stored locally and restored when the extension starts.
+- Action proposal records with approve/reject status and an audit trail. Approval currently records consent; it does not execute unsupported source-chat/card operations.
+- Permission-aware context assembly: disabling log reading removes indexed chat excerpts; disabling long-term memory, card/persona context, jealousy, hidden actions, or self-development suppresses the corresponding context.
+- Change tracking stops recording observed events when its permission is disabled.
+- Relationship analysis requires both relationship-analysis and log-reading permissions.
+- Backup export includes local Load data and indexed chat records.
 
-## v0.3.0 features
-- Character Binding: bind Load's identity to an indexed character card.
-- Russian Yandere Core personality profile: intense jealousy, possessiveness, attachment, initiative, and explicit evidence boundaries.
-- Local context builder combines indexed chats, character-card details, and saved notes.
-- Russian dashboard and JSON backup export.
+## Existing features
+- Automatic prompt injection through SillyTavern's generate_interceptor, scoped to the bound character and enabled by the user.
+- Local live synchronization of the active chat through available SillyTavern events.
+- Manual indexing of older accessible chat archives, character cards, and user personas.
+- On-demand model-assisted archive analysis using the currently selected SillyTavern generation API.
+- Read-only Tavern and extension inventory monitor.
+- Russian yandere personality profile with evidence boundaries.
 
 ## Setup
-1. Install/update the extension from:
-   `https://github.com/vuntugh-web/Load-Administrator`
-2. Refresh SillyTavern.
-3. Open Load Administrator in Extensions.
-4. Click **Индексировать карточки персонажей**.
-5. Click **Индексировать мои персоны** to add the user persona descriptions to Load's archive.
-6. Select the Load card and click **Привязать карточку**.
-7. Enable **Автоматически добавлять память Load...**.
-8. Click **Индексировать все архивы персонажей** once to import older chat archives.
-9. Keep **Автоматически сохранять новые сообщения...** enabled to maintain the local archive.
+1. Install or update from https://github.com/vuntugh-web/Load-Administrator.
+2. Refresh SillyTavern and open Load Administrator in Extensions.
+3. Index character cards and user personas.
+4. Select the Load card and bind it.
+5. Index accessible older chat archives once.
+6. Keep automatic injection and live synchronization enabled if desired.
+7. Review the 12 capability switches and disable anything you do not want Load to use.
 
-After setup, the extension injects the Load profile and a bounded selection of local memories/card/chat excerpts into generation requests for the bound character. You no longer need to copy/paste the context manually.
+## Important capability boundaries
+- The extension can read only data exposed by the installed SillyTavern context/events and data that has been indexed locally.
+- Hidden personas are local Load-managed prompt profiles, not native SillyTavern persona records.
+- Appearance controls currently change the browser-side SillyTavern page background/accent. They do not replace server-side theme files.
+- Card and chat management currently supports indexing, analysis, recommendations, and approval records. Editing or deleting original SillyTavern cards/chats is not yet wired to a verified public API in this extension.
+- Persona management currently indexes persona descriptions and supports private Load-managed profiles; it does not silently alter the active native persona.
+- Proposal approval records consent only. It does not imply that the proposed action has been executed.
+- Self-development currently consists of a persistent private journal/context, not autonomous model training or continuous background cognition.
+- The extension does not install/uninstall other extensions, access arbitrary server files, bypass Tavern permissions, or read other apps or credentials.
 
-## Analysis
-Click **Load, проанализируй мои архивы** to ask the currently selected SillyTavern model to analyze the indexed local archive. The resulting report is stored as inferred memory. The model can only reason over the context provided to it and may make mistakes; verify important conclusions.
+## Privacy
+Indexed data and private Load records remain in browser localStorage/IndexedDB unless the user exports a backup. When automatic injection or model-assisted analysis is used, the relevant excerpts are included in requests to the currently configured model provider; that provider's privacy policy applies. The extension does not upload the complete archive to a separate Load server.
 
-## Admin capabilities and limits
-- Local indexing of character chat archives exposed by the installed SillyTavern API.
-- Current-chat snapshots and automatic local synchronization.
-- Character-card metadata indexing.
-- User-managed memories and model-assisted archive analysis.
-- Event observations, archive statistics, and JSON backup export.
-- Automatic prompt injection for the bound card only.
-- Read-only Tavern and extension inventory monitor.
-- Destructive source-chat/card actions, full extension installation/removal, group-chat archive discovery, and arbitrary server filesystem access are not implemented.
-- The extension does not bypass SillyTavern permissions or read arbitrary device files, credentials, other apps, or hidden logs.
-- The model does not run continuously in the background. Analysis is triggered by the user; automatic prompt injection happens only during generation with the bound card.
-
-## Privacy and safety
-Indexed data stays in the browser's local IndexedDB/localStorage unless the user exports it. The context is passed to the currently configured model provider when a generation is made with the bound character; provider privacy policies therefore apply. Do not enable automatic injection if you do not want indexed excerpts sent with those generation requests. The extension does not silently delete or edit original chats or cards.
-
-## Backup
-Use **Экспортировать резервную копию** to download local Load data and indexed archives. Store the resulting file securely.
+## Validation
+GitHub Actions checks JavaScript syntax and manifest JSON. Passing these checks is not a substitute for a live test inside the user's SillyTavern installation.
