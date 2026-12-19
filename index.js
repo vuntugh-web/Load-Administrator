@@ -31,13 +31,7 @@ jQuery(async () => {
         },
         onScanCharacters: () => scanCharacters(SillyTavern.getContext()),
         onScanArchives: progress => scanAllArchives(SillyTavern.getContext(), archiveDb, progress),
-        onExport: async () => {
-            const payload = storage.exportData(await archiveDb.all());
-            const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href=url; a.download='load-administrator-backup.json'; a.click();
-            URL.revokeObjectURL(url);
-        },
+        onExport: async () => storage.exportData(await archiveDb.all()),
         onClear: async () => { storage.clear(); await archiveDb.clear(); },
     });
     const host = document.querySelector('#extensions_settings2');
