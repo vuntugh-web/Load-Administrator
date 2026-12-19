@@ -107,7 +107,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     });
     root.addEventListener('click',async e=>{
 
-        const backupDownload=e.target.closest('[data-backup-download]);
+        const backupDownload=e.target.closest('[data-backup-download]');
         if(backupDownload){const item=(storage.get().backups||[]).find(x=>x.id===backupDownload.dataset.backupDownload);if(!item)throw new Error('Резервная копия не найдена.');const payload=item.encoding==='base64'?Uint8Array.from(atob(item.content),ch=>ch.charCodeAt(0)):item.content;const blob=new Blob([payload],{type:item.contentType||'application/octet-stream'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='load-backup-'+String(item.target).replace(/[^a-z0-9_-]/gi,'_')+(item.kind==='chat'?'.jsonl':(item.encoding==='base64'?'.png':'.json'));a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);return;}
         const hiddenToggle = e.target.closest('[data-hidden-toggle]');
         if (hiddenToggle) { const p = privateSpace.list().find(x => x.id === hiddenToggle.dataset.hiddenToggle); if (p) adminActions.saveHiddenPersona({...p,enabled:!p.enabled}); await render(); return; }
