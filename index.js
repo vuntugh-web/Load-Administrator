@@ -65,8 +65,8 @@ jQuery(async () => {
                     type:'object',
                     properties:{
                         action_type:{type:'string',enum:['renameChat','deleteChat','renameCard','editCard','deleteCard','setTheme','createHiddenPersona','writeJournal'],description:'Тип предлагаемого действия.'},
-                        avatar_url:{type:'string',description:'Точное имя файла аватара карточки из индекса, например character.png.'},
-                        target:{type:'string',description:'Точное имя чата или название карточки для журнала.'},
+                        avatar_url:{type:'string',description:'Для операций с карточками и чатами — точное имя файла аватара из индекса, например character.png.'},
+                        target:{type:'string',description:'Для чатовых операций — точное имя чата; для карточек — имя для журнала. Для оформления/заметки можно не указывать.'},
                         new_name:{type:'string',description:'Новое имя для переименования чата или карточки.'},
                         field:{type:'string',enum:['description','personality','scenario','first_mes','mes_example','creator_notes','creator','tags','system_prompt','post_history_instructions'],description:'Разрешённое поле карточки для editCard.'},
                         value:{type:'string',description:'Новое содержимое поля при editCard.'},
@@ -80,7 +80,7 @@ jQuery(async () => {
                         text:{type:'string',description:'Текст личной записи Load.'},
                         reason:{type:'string',description:'Почему Load предлагает это действие.'}
                     },
-                    required:['action_type','avatar_url','target','reason']
+                    required:['action_type','reason']
                 },
                 action:async(args)=>{
                     const type=args.action_type;
