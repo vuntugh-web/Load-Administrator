@@ -1,5 +1,5 @@
 const KEY = 'load-administrator:v2';
-const empty = () => ({ version: 2, scans: [], characters: [], events: [], notes: [], memories: [], pendingActions: [] });
+const empty = () => ({ version: 2, scans: [], characters: [], personas: [], events: [], notes: [], memories: [], pendingActions: [] });
 export function initStorage() {
     const read = () => {
         try {
@@ -12,6 +12,7 @@ export function initStorage() {
         get: read,
         addScan(scan) { const d=read(); d.scans.unshift(scan); d.scans=d.scans.slice(0,100); write(d); },
         setCharacters(characters) { const d=read(); d.characters=characters; write(d); },
+        setPersonas(personas) { const d=read(); d.personas=personas; write(d); },
         addEvent(event) { const d=read(); d.events.unshift(event); d.events=d.events.slice(0,500); write(d); },
         addNote(note) { const d=read(); d.notes.unshift({id:crypto.randomUUID(),createdAt:Date.now(),...note}); write(d); },
         addMemory(memory) { const d=read(); d.memories.unshift({id:crypto.randomUUID(),createdAt:Date.now(),...memory}); write(d); },
