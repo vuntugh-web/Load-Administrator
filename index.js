@@ -12,7 +12,8 @@ import { createCapabilities, createPrivateSpace, restoreLoadTheme } from './modu
 import { createAdminActions } from './modules/admin-actions.js';
 import { buildDashboard } from './ui/dashboard.js';
 
-let liveSyncInstance=null;\nlet unregisterLoadTool=null;
+let liveSyncInstance=null;
+let unregisterLoadTool=null;
 globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,type) {
     try {
         const context=SillyTavern.getContext();
