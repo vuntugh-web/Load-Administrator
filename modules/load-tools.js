@@ -52,31 +52,34 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
     privateSpace.journal('Изменение собственной карточки','Поле '+args.field+' обновлено.','self-edit');
     return result;
    }
-   case 'createPersona':
+   case 'createPersona':{
+    requirePermission(capabilities,'nativePersonas');
+    const live=getLiveContext(),settings=live.powerUserSettings||{};
+    const before=new Set(Object.keys(settings.personas||{}));
+    const name=String(args.name||'').trim();
+    if(!name)throw new Error('Для создания персоны нужно имя.');
+    const command='/persona-create name='+JSON.stringify(name)+' description='+JSON.stringify(String(args.description||''))+' title='+JSON.stringify(String(args.title||''))+' select=false';
+    await live.executeSlashCommandsWithOptions(command);
+    const after=live.powerUserSettings?.personas||{};
+    const avatar=Object.keys(after).find(key=>!before.has(key));
+    if(!avatar)throw new Error('SillyTavern не подтвердил создание новой персоны.');
+    capabilities.audit('NATIVE_PERSONA_CREATED',{avatar,name:after[avatar]});
+    storage.addEvent?.({type:'NATIVE_PERSONA_CREATED',timestamp:Date.now(),summary:after[avatar]});
+    return {message:'Системная персона создана со стандартным аватаром Tavern.',avatar,name:after[avatar]};
+   }
    case 'updatePersona':{
     requirePermission(capabilities,'nativePersonas');
-    const live=getLiveContext();
-    const settings=live.powerUserSettings;
-    if(!settings)throw new Error('В этой версии Tavern не найдены настройки персон.');
-    settings.personas=settings.personas||{};
-    settings.persona_descriptions=settings.persona_descriptions||{};
-    let avatar=String(args.avatar||'');
-    if(args.action==='createPersona'){
-     avatar='load-persona-'+crypto.randomUUID()+'.png';
-     settings.personas[avatar]=String(args.name||'Новая персона').slice(0,100);
-     settings.persona_descriptions[avatar]={title:String(args.title||'').slice(0,120),description:String(args.description||'').slice(0,8000)};
-    }else{
-     if(!avatar||!Object.prototype.hasOwnProperty.call(settings.personas,avatar))throw new Error('Персона с таким avatar ID не найдена.');
-     if(args.name!==undefined)settings.personas[avatar]=String(args.name).slice(0,100);
-     const desc=settings.persona_descriptions[avatar]||{};
-     if(args.title!==undefined)desc.title=String(args.title).slice(0,120);
-     if(args.description!==undefined)desc.description=String(args.description).slice(0,8000);
-     settings.persona_descriptions[avatar]=desc;
-    }
-    live.saveSettingsDebounced?.();
-    capabilities.audit('NATIVE_PERSONA_SAVED',{avatar,name:settings.personas[avatar]});
-    storage.addEvent?.({type:'NATIVE_PERSONA_UPDATED',timestamp:Date.now(),summary:settings.personas[avatar]});
-    return {message:'Системная персона сохранена.',avatar,name:settings.personas[avatar]};
+    const live=getLiveContext(),settings=live.powerUserSettings||{},avatar=String(args.avatar||'');
+    if(!avatar||!Object.prototype.hasOwnProperty.call(settings.personas||{},avatar))throw new Error('Персона с таким avatar ID не найдена.');
+    const fields=[];
+    if(args.name!==undefined)fields.push('name='+JSON.stringify(String(args.name)));
+    if(args.description!==undefined)fields.push('description='+JSON.stringify(String(args.description)));
+    if(args.title!==undefined)fields.push('title='+JSON.stringify(String(args.title)));
+    if(!fields.length)throw new Error('Не переданы поля для изменения персоны.');
+    await live.executeSlashCommandsWithOptions('/persona-update persona='+JSON.stringify(avatar)+' '+fields.join(' '));
+    capabilities.audit('NATIVE_PERSONA_UPDATED',{avatar,name:live.powerUserSettings?.personas?.[avatar]});
+    storage.addEvent?.({type:'NATIVE_PERSONA_UPDATED',timestamp:Date.now(),summary:live.powerUserSettings?.personas?.[avatar]||avatar});
+    return {message:'Системная персона обновлена.',avatar,name:live.powerUserSettings?.personas?.[avatar]};
    }
    case 'switchPersona':{
     requirePermission(capabilities,'nativePersonas');
