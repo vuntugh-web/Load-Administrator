@@ -1,7 +1,7 @@
 import { initStorage } from './storage/schema.js';
 import { createArchiveDb } from './storage/archive-db.js';
 import { createObserver } from './modules/observer.js';
-import { scanCurrentChat, scanCharacters } from './modules/chat-reader.js';
+import { scanCurrentChat, scanCharacters, scanPersonas } from './modules/chat-reader.js';
 import { scanAllArchives } from './modules/archive-indexer.js';
 import { createMemoryManager } from './modules/memory.js';
 import { createCharacterBinding } from './modules/character-binding.js';
@@ -58,6 +58,7 @@ jQuery(async () => {
             return scan;
         },
         onScanCharacters:()=>scanCharacters(SillyTavern.getContext()),
+        onScanPersonas:()=>scanPersonas(SillyTavern.getContext()),
         onScanArchives:progress=>scanAllArchives(SillyTavern.getContext(),archiveDb,progress),
         onExport:async()=>storage.exportData(await archiveDb.all()),
         onClear:async()=>{storage.clear();await archiveDb.clear();},
