@@ -45,3 +45,7 @@
 .la-admin-form input[type=color]{width:54px;height:32px;padding:2px}
 .la-help{opacity:.72;font-size:.9em}
 .la-item button{margin-left:5px}
+
+#load-admin-menu-button{display:flex;align-items:center;gap:9px;cursor:pointer;padding:9px 12px;color:var(--SmartThemeBodyColor);border-left:3px solid #9876c9}
+#load-admin-menu-button:hover,#load-admin-menu-button:focus{background:var(--SmartThemeQuoteColor);outline:1px solid #9876c9}
+#load-admin-root{scroll-margin-top:24px}
