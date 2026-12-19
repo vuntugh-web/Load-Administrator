@@ -11,16 +11,18 @@ import { inspectTavern } from './modules/tavern-monitor.js';
 import { createCapabilities, createPrivateSpace, restoreLoadTheme } from './modules/capabilities.js';
 import { createAdminActions } from './modules/admin-actions.js';
 import { buildDashboard } from './ui/dashboard.js';
+import { createPresenceTracker } from './modules/presence.js';
 
 let liveSyncInstance=null;
 let unregisterLoadTool=null;
+let presenceInstance=null;
 globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,type) {
     try {
         const context=SillyTavern.getContext();
         const storage=initStorage();
         const archiveDb=createArchiveDb();
         const capabilities=createCapabilities(storage);
-        const binding=createCharacterBinding(storage,archiveDb,capabilities);
+        const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance);
         const prefs=binding.getPreferences();
         if(!prefs.autoInject || !binding.isBoundCharacter(context)) return;
         if(!Array.isArray(chat) || chat.some(m=>m?.name==='LOAD_CONTEXT_INJECTION')) return;
@@ -47,6 +49,7 @@ jQuery(async () => {
     const archiveDb=createArchiveDb();
     const memory=createMemoryManager(storage,archiveDb);
     const capabilities=createCapabilities(storage);
+    presenceInstance=createPresenceTracker(storage);
     const privateSpace=createPrivateSpace(storage);
     const adminActions=createAdminActions({storage,privateSpace,capabilities,context,archiveDb});
     const binding=createCharacterBinding(storage,archiveDb,capabilities);
@@ -107,7 +110,7 @@ jQuery(async () => {
     }
 
     const panel=await buildDashboard({
-        storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,
+        storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,presence:presenceInstance,
         onScanChat:async()=>{
             const scan=scanCurrentChat(SillyTavern.getContext());
             await archiveDb.put({
@@ -146,9 +149,11 @@ jQuery(async () => {
     }
     observer.start();
     liveSyncInstance.attach();
-    console.info('[Load Administrator] v0.6.0 Action Executor online. Approval-gated Tavern actions enabled.');
+    console.info('[Load Administrator] v0.7.0 Presence tracking online.');
 });
 
 export function onDisable() {
     liveSyncInstance?.detach();
+    presenceInstance?.destroy();
+    presenceInstance=null;
 }
