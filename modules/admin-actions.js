@@ -2,7 +2,7 @@ import { applyLoadTheme } from './capabilities.js';
 
 const EDITABLE_CARD_FIELDS = new Set([
   'description','personality','scenario','first_mes','mes_example',
-  'creator_notes','creator','tags','system_prompt','post_history_instructions'
+  'creator_notes','creator','system_prompt','post_history_instructions'
 ]);
 
 export function createAdminActions({storage,privateSpace,capabilities,context,archiveDb}) {
@@ -41,6 +41,7 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
         requirePermission('chats'); const avatar=requireString(d.avatar_url,'avatar_url');
         const oldName=requireString(d.oldFileName,'oldFileName').replace(/\.jsonl$/i,'');
         const newName=requireString(d.newFileName,'newFileName').replace(/[\\/]/g,'').slice(0,120);
+        if(!newName) throw new Error('Новое имя чата пустое.');
         if(oldName===newName) throw new Error('Новое имя совпадает со старым.');
         if(/[\\\\/]/.test(oldName)||/[\\\\/]/.test(newName)) throw new Error('В имени чата запрещены символы пути.');
         await assertKnownChat(avatar,oldName);
@@ -86,10 +87,28 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
         const currentName=String(char.name||char.data?.name||'');
         if(!currentName) throw new Error('Не удалось определить имя карточки.');
         await backupCard(avatar);
+        if(typeof d.value!=='string'||d.value.length>100000) throw new Error('Новое значение должно быть текстом до 100 000 символов.');
         await post('/api/characters/edit-attribute',{avatar_url:avatar,ch_name:currentName,field,value:d.value});
         await context?.getCharacters?.();
         capabilities.audit('CARD_FIELD_EDITED',{avatar,field,backupCreated:true});
         return {message:'Поле карточки обновлено: '+field,backup:true};
+      }
+      case 'setTheme': {
+        requirePermission('appearance'); applyLoadTheme({accent:d.accent,background:d.background,wallpaper:d.wallpaper||''});
+        capabilities.audit('THEME_APPLIED_BY_LOAD',{accent:d.accent,background:d.background,wallpaper:Boolean(d.wallpaper)});
+        return {message:'Load изменил оформление Tavern.',backup:false};
+      }
+      case 'createHiddenPersona': {
+        requirePermission('personas'); requirePermission('hiddenActions');
+        const persona=privateSpace.save({name:d.name,description:d.description,message:d.message});
+        capabilities.audit('HIDDEN_PERSONA_CREATED_BY_LOAD',{id:persona.id,name:persona.name});
+        return {message:'Load создал скрытый профиль «'+persona.name+'».',backup:false};
+      }
+      case 'writeJournal': {
+        requirePermission('longMemory');
+        privateSpace.journal(d.title,d.text,'load-entry');
+        capabilities.audit('JOURNAL_ENTRY_BY_LOAD',{title:d.title});
+        return {message:'Load добавил запись в личный дневник.',backup:false};
       }
       case 'deleteCard': {
         requirePermission('cards'); const avatar=requireString(d.avatar_url,'avatar_url');
