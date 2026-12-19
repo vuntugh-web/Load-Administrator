@@ -64,12 +64,20 @@ jQuery(async () => {
                     $schema:'http://json-schema.org/draft-04/schema#',
                     type:'object',
                     properties:{
-                        action_type:{type:'string',enum:['renameChat','deleteChat','renameCard','editCard','deleteCard'],description:'Тип предлагаемого действия.'},
+                        action_type:{type:'string',enum:['renameChat','deleteChat','renameCard','editCard','deleteCard','setTheme','createHiddenPersona','writeJournal'],description:'Тип предлагаемого действия.'},
                         avatar_url:{type:'string',description:'Точное имя файла аватара карточки из индекса, например character.png.'},
                         target:{type:'string',description:'Точное имя чата или название карточки для журнала.'},
                         new_name:{type:'string',description:'Новое имя для переименования чата или карточки.'},
                         field:{type:'string',enum:['description','personality','scenario','first_mes','mes_example','creator_notes','creator','tags','system_prompt','post_history_instructions'],description:'Разрешённое поле карточки для editCard.'},
                         value:{type:'string',description:'Новое содержимое поля при editCard.'},
+                        accent:{type:'string',description:'HEX-цвет акцента для setTheme, например #9876c9.'},
+                        background:{type:'string',description:'HEX-цвет фона для setTheme, например #17131f.'},
+                        wallpaper:{type:'string',description:'HTTP(S) URL обоев для setTheme.'},
+                        name:{type:'string',description:'Название скрытого профиля.'},
+                        description:{type:'string',description:'Инструкции скрытого профиля.'},
+                        message:{type:'string',description:'Личное сообщение скрытого профиля.'},
+                        title:{type:'string',description:'Заголовок личной записи Load.'},
+                        text:{type:'string',description:'Текст личной записи Load.'},
                         reason:{type:'string',description:'Почему Load предлагает это действие.'}
                     },
                     required:['action_type','avatar_url','target','reason']
@@ -82,6 +90,9 @@ jQuery(async () => {
                     if(type==='renameCard')details={...details,newName:args.new_name};
                     if(type==='editCard')details={...details,field:args.field,value:args.value};
                     if(type==='deleteCard')details={...details,deleteChats:false};
+                    if(type==='setTheme')details={accent:args.accent,background:args.background,wallpaper:args.wallpaper};
+                    if(type==='createHiddenPersona')details={name:args.name,description:args.description,message:args.message};
+                    if(type==='writeJournal')details={title:args.title,text:args.text};
                     const item=adminActions.propose(type,args.target,args.reason,details);
                     return JSON.stringify({status:'pending_approval',proposal_id:item.id,action:type,target:item.target,message:'Заявка создана. Ожидает подтверждения пользователя в панели Load Administrator. Никаких изменений пока не произведено.'});
                 },
