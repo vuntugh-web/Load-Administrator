@@ -1,5 +1,5 @@
 import { CAPABILITIES } from '../modules/capabilities.js';
-export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanPersonas,onScanArchives,onExport,onClear,onAnalyze,onMonitor,capabilities,privateSpace,adminActions,presence}) {
+export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanPersonas,onScanArchives,onExport,onClear,onAnalyze,onMonitor,capabilities,privateSpace,adminActions,presence,reminders,onOpenOwnChat}) {
     const root=document.createElement('section'); root.id='load-admin-root'; root.className='load-admin';
     root.innerHTML=`<details open><summary><span class="la-mark">L</span> LOAD ADMINISTRATOR <small>v0.7.0 · PRESENCE TRACKING</small></summary>
     <div class="la-body"><div class="la-status">ЛИЧНАЯ КОНСОЛЬ LOAD <span>ЛОКАЛЬНАЯ ПАМЯТЬ · ПОДТВЕРЖДЕНИЕ ОПАСНЫХ ДЕЙСТВИЙ</span></div>
@@ -7,7 +7,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <h4>Привязка личности</h4>
     <div class="la-binding"><select id="la-bind-select"><option value="">Load без привязанной карточки</option></select><button data-a="bind">Привязать карточку</button><button data-a="unbind">Отвязать</button></div>
     <div id="la-binding-status" class="la-progress">Карточка не выбрана.</div>
-    <h4>Время и присутствие</h4><div id="la-presence" class="la-item">Собираю данные о посещениях Tavern…</div>
+    <h4>Время и присутствие</h4><div id="la-presence" class="la-item">Собираю данные о посещениях Tavern…</div><button class="menu_button" data-a="open-load-chat">Открыть личный чат Load</button><div class="la-admin-form"><label>Напомнить о себе через (минуты) <input id="la-reminder-minutes" type="number" min="1" max="10080" value="240"></label><input id="la-reminder-message" value="Я хотел напомнить о себе." maxlength="500"><button data-a="reminder">Поставить напоминание</button></div>
     <button class="menu_button" data-a="prompt">Сформировать контекст и скопировать вручную</button>
     <div class="la-options"><label><input type="checkbox" id="la-auto-inject"> Автоматически добавлять память Load в запросы к привязанной карточке</label><label><input type="checkbox" id="la-auto-sync"> Автоматически сохранять новые сообщения в локальный архив</label></div>
     <button class="menu_button" data-a="analyze">Load, проанализируй мои архивы</button>
@@ -92,7 +92,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
             const detailText=JSON.stringify(x.details||{}).slice(0,500);
             return '<div class="la-item"><b>' + esc(x.type) + '</b> · ' + esc(x.target) + '<small>' + esc(x.reason) + ' · ' + esc(x.status) + '<br>Параметры: ' + esc(detailText) + ' ' + esc(outcome) + controls + '</small></div>';
         }).join('') || '<i>Очередь пуста.</i>';
-        root.querySelector('#la-backups').innerHTML=(d.backups||[]).slice(0,12).map(x=>'<div class="la-item"><b>'+esc(x.kind==='chat'?'Чат':'Карточка')+'</b> · '+esc(x.target)+' <small>'+new Date(x.createdAt).toLocaleString('ru-RU')+' · <button data-backup-download="'+esc(x.id)+'">Скачать копию</button></small></div>').join('')||'<i>Резервных копий пока нет.</i>';
+        root.querySelector('#la-backups').innerHTML=(d.backups||[]).slice(0,12).map(x=>'<div class="la-item"><b>'+esc(x.kind==='chat'?'Чат':x.kind==='message'?'Сообщение':'Карточка')+'</b> · '+esc(x.target)+' <small>'+new Date(x.createdAt).toLocaleString('ru-RU')+' · <button data-backup-download="'+esc(x.id)+'">Скачать копию</button> '+(x.kind==='message'?'<button data-backup-restore="'+esc(x.id)+'">Восстановить сообщение</button>':'')+'</small></div>').join('')||'<i>Резервных копий пока нет.</i>';
         root.querySelector('#la-audit').innerHTML = (d.auditLog || []).slice(0,8).map(function(x) {
             return '<div class="la-item">' + esc(x.type) + '<small>' + new Date(x.at || Date.now()).toLocaleString('ru-RU') + '</small></div>';
         }).join('') || '<i>Действий пока нет.</i>';
@@ -110,6 +110,8 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     });
     root.addEventListener('click',async e=>{
 
+        const backupRestore=e.target.closest('[data-backup-restore]');
+        if(backupRestore){const result=await adminActions.restoreMessageBackup(backupRestore.dataset.backupRestore);toastr.success(result.message);await render();return;}
         const backupDownload=e.target.closest('[data-backup-download]');
         if(backupDownload){const item=(storage.get().backups||[]).find(x=>x.id===backupDownload.dataset.backupDownload);if(!item)throw new Error('Резервная копия не найдена.');const payload=item.encoding==='base64'?Uint8Array.from(atob(item.content),ch=>ch.charCodeAt(0)):item.content;const blob=new Blob([payload],{type:item.contentType||'application/octet-stream'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='load-backup-'+String(item.target).replace(/[^a-z0-9_-]/gi,'_')+(item.kind==='chat'?'.jsonl':(item.encoding==='base64'?'.png':'.json'));a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);return;}
         const hiddenToggle = e.target.closest('[data-hidden-toggle]');
@@ -125,6 +127,8 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         const b=e.target.closest('[data-a]');if(!b)return;
         try{
             b.disabled=true;
+            if(b.dataset.a==='open-load-chat'){if(!onOpenOwnChat)throw new Error('Инструмент открытия чата не зарегистрирован.');const result=await onOpenOwnChat();toastr.success(result?.message||'Чат Load открыт.');}
+            if(b.dataset.a==='reminder'){if(!reminders)throw new Error('Система напоминаний недоступна.');const item=reminders.schedule(Number(root.querySelector('#la-reminder-minutes').value),root.querySelector('#la-reminder-message').value);toastr.success('Напоминание назначено на '+new Date(item.dueAt).toLocaleString('ru-RU'));}
             if(b.dataset.a==='chat'){const r=await onScanChat();storage.addScan(r);toastr.success(`Снимок сохранён: ${r.messageCount} сообщений.`);}
             if(b.dataset.a==='chars'){const r=onScanCharacters();storage.setCharacters(r);toastr.success(`Проиндексировано карточек: ${r.length}.`);}
             if(b.dataset.a==='personas'){const r=onScanPersonas();storage.setPersonas(r);toastr.success(`Проиндексировано персон: ${r.length}.`);}
