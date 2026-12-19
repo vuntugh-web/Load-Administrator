@@ -97,7 +97,7 @@ jQuery(async () => {
                     return JSON.stringify({status:'pending_approval',proposal_id:item.id,action:type,target:item.target,message:'Заявка создана. Ожидает подтверждения пользователя в панели Load Administrator. Никаких изменений пока не произведено.'});
                 },
                 formatMessage:({action_type,target})=>'Load запрашивает разрешение: '+action_type+' · '+target,
-                shouldRegister:()=>capabilities.allows('suggestions') && typeof context.isToolCallingSupported==='function' && context.isToolCallingSupported(),
+                shouldRegister:()=>capabilities.allows('suggestions') && binding.isBoundCharacter(SillyTavern.getContext()) && typeof context.isToolCallingSupported==='function' && context.isToolCallingSupported() && (typeof context.canPerformToolCalls!=='function' || context.canPerformToolCalls('normal')),
                 stealth:false
             });
             unregisterLoadTool=()=>context.unregisterFunctionTool?.('load_admin_propose_action');
