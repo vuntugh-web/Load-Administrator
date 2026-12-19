@@ -86,7 +86,8 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         root.querySelector('#la-proposals').innerHTML = (d.proposals || []).slice(0,12).map(function(x) {
             const controls = x.status === 'pending' ? ' <button data-proposal-approve="' + esc(x.id) + '">Подтвердить и выполнить</button> <button data-proposal-reject="' + esc(x.id) + '">Отклонить</button>' : '';
             const outcome=x.result?.message||x.error||'';
-            return '<div class="la-item"><b>' + esc(x.type) + '</b> · ' + esc(x.target) + '<small>' + esc(x.reason) + ' · ' + esc(x.status) + ' ' + esc(outcome) + controls + '</small></div>';
+            const detailText=JSON.stringify(x.details||{}).slice(0,500);
+            return '<div class="la-item"><b>' + esc(x.type) + '</b> · ' + esc(x.target) + '<small>' + esc(x.reason) + ' · ' + esc(x.status) + '<br>Параметры: ' + esc(detailText) + ' ' + esc(outcome) + controls + '</small></div>';
         }).join('') || '<i>Очередь пуста.</i>';
         root.querySelector('#la-backups').innerHTML=(d.backups||[]).slice(0,12).map(x=>'<div class="la-item"><b>'+esc(x.kind==='chat'?'Чат':'Карточка')+'</b> · '+esc(x.target)+' <small>'+new Date(x.createdAt).toLocaleString('ru-RU')+' · <button data-backup-download="'+esc(x.id)+'">Скачать копию</button></small></div>').join('')||'<i>Резервных копий пока нет.</i>';
         root.querySelector('#la-audit').innerHTML = (d.auditLog || []).slice(0,8).map(function(x) {
@@ -113,7 +114,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         const hiddenRemove = e.target.closest('[data-hidden-remove]');
         if (hiddenRemove) { if (confirm('Удалить скрытую персону из личного пространства Load?')) privateSpace.remove(hiddenRemove.dataset.hiddenRemove); await render(); return; }
         const proposalApprove = e.target.closest('[data-proposal-approve]');
-        if (proposalApprove) { const proposal=(storage.get().proposals||[]).find(x=>x.id===proposalApprove.dataset.proposalApprove); if(!proposal)throw new Error('Предложение не найдено.'); const ok=confirm('Выполнить действие Load?\n\n'+proposal.type+'\n'+proposal.target+'\n'+proposal.reason+'\n\nПеред изменением будет создана локальная резервная копия.'); if(ok){proposalApprove.disabled=true;const result=await adminActions.executeProposal(proposal.id);toastr.success(result.message||'Действие выполнено.');} await render(); return; }
+        if (proposalApprove) { const proposal=(storage.get().proposals||[]).find(x=>x.id===proposalApprove.dataset.proposalApprove); if(!proposal)throw new Error('Предложение не найдено.'); const ok=confirm('Выполнить действие Load?\n\n'+proposal.type+'\n'+proposal.target+'\n'+proposal.reason+'\nПараметры: '+JSON.stringify(proposal.details||{})+'\n\nПеред изменением будет создана локальная резервная копия.'); if(ok){proposalApprove.disabled=true;const result=await adminActions.executeProposal(proposal.id);toastr.success(result.message||'Действие выполнено.');} await render(); return; }
         const proposalReject = e.target.closest('[data-proposal-reject]');
         if (proposalReject) { capabilities.resolve(proposalReject.dataset.proposalReject,false); await render(); return; }
         const remove=e.target.closest('[data-remove-memory]');
