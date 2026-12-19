@@ -51,8 +51,9 @@ export function createArchiveDb() {
         async clear() {
             const conn = await db();
             return new Promise((resolve, reject) => {
-                const tx = conn.transaction('chats', 'readwrite');
+                const tx = conn.transaction(['chats','backups'], 'readwrite');
                 tx.objectStore('chats').clear();
+                tx.objectStore('backups').clear();
                 tx.oncomplete = resolve;
                 tx.onerror = () => reject(tx.error);
             });
