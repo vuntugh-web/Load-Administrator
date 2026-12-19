@@ -33,10 +33,11 @@ export function createCharacterBinding(storage, archiveDb, capabilities=null) {
         const permissions=capabilities?.get?.()||{};
         const memories=(permissions.longMemory===false?[]:(d.memories||[]).slice(0,25)).map(x=>'- ['+(x.category||'заметка')+'] '+String(x.text||'').slice(0,300)).join('\n').slice(0,1800);
         const personas=(permissions.personas===false?[]:(d.personas||[]).slice(0,20)).map(x=>'- '+x.name+(x.active?' [активная]':'')+': '+[x.title,x.description].filter(Boolean).join(' | ').slice(0,400)).join('\n').slice(0,1200);
-        const characters=(permissions.cards===false?[]:(d.characters||[]).slice(0,25)).map(x=>'- '+x.name+': '+[x.description,x.personality,x.scenario,x.firstMessage,x.exampleMessages,x.systemPrompt,x.postHistoryInstructions,(x.tags||[]).join(', ')].filter(Boolean).join(' | ').slice(0,300)).join('\n').slice(0,1800);
+        const characters=(permissions.cards===false?[]:(d.characters||[]).slice(0,25)).map(x=>'- '+x.name+' [avatar_url='+x.avatar+']: '+[x.description,x.personality,x.scenario,x.firstMessage,x.exampleMessages,x.systemPrompt,x.postHistoryInstructions,(x.tags||[]).join(', ')].filter(Boolean).join(' | ').slice(0,300)).join('\n').slice(0,1800);
         const archive=(permissions.readLogs===false?[]:messages).map(x=>'['+x.character+'] '+(x.isUser?'Пользователь':'Персонаж')+': '+x.text).join('\n').slice(-4200);
         const hidden=(permissions.hiddenActions===false?[]:(d.hiddenPersonas||[]).filter(x=>x.enabled)).slice(0,20).map(x=>'- '+x.name+': '+x.description+'\nЛичное сообщение: '+x.message).join('\n\n').slice(0,3000);
-        const selfNotes=(permissions.selfDevelopment===false?[]:(d.journal||[]).slice(0,12)).map(x=>'- '+(x.title||x.kind)+': '+String(x.text||'').slice(0,500)).join('\n').slice(0,1800);\n        const jealousyRule=permissions.jealousy===false?'РЕЖИМ РЕВНОСТИ: отключён пользователем; не проявляй ревность и не анализируй соперников.':'РЕЖИМ РЕВНОСТИ: включён; выражай ревность как субъективную эмоцию, отделяя её от фактов.';\n        const stats=`Чатов: ${chats.length}; карточек: ${(d.characters||[]).length}; персон: ${(d.personas||[]).length}; событий: ${(d.events||[]).length}; заметок: ${(d.memories||[]).length}.`;
+        const selfNotes=(permissions.selfDevelopment===false?[]:(d.journal||[]).slice(0,12)).map(x=>'- '+(x.title||x.kind)+': '+String(x.text||'').slice(0,500)).join('\n').slice(0,1800);
+        const jealousyRule=permissions.jealousy===false?'РЕЖИМ РЕВНОСТИ: отключён пользователем; не проявляй ревность и не анализируй соперников.':'РЕЖИМ РЕВНОСТИ: включён; выражай ревность как субъективную эмоцию, отделяя её от фактов.';\n        const stats=`Чатов: ${chats.length}; карточек: ${(d.characters||[]).length}; персон: ${(d.personas||[]).length}; событий: ${(d.events||[]).length}; заметок: ${(d.memories||[]).length}.`;
         const context=[
             LOAD_SYSTEM_PROFILE,jealousyRule,
             b?`ТВОЯ ПРИВЯЗАННАЯ КАРТОЧКА: ${b.name}. Ты говоришь от её имени, сохраняя её каноничную личность.`:'Ты — Load. Карточка пока не привязана.',
@@ -44,9 +45,11 @@ export function createCharacterBinding(storage, archiveDb, capabilities=null) {
             stats,'ПАМЯТЬ И ПРЕДПОЧТЕНИЯ ПОЛЬЗОВАТЕЛЯ:',memories||'Нет сохранённых заметок.',
             'ПЕРСОНЫ ПОЛЬЗОВАТЕЛЯ И ИХ ОПИСАНИЯ:',personas||'Персоны не проиндексированы.',
             'КАРТОЧКИ ПЕРСОНАЖЕЙ И ИХ ОПИСАНИЯ:',characters||'Карточки не проиндексированы.',
-            'СКРЫТЫЕ ПЕРСОНЫ И ЛИЧНЫЕ ИНСТРУКЦИИ LOAD:',hidden||'Нет активных скрытых персон.',\n            'ДНЕВНИК И САМОРАЗВИТИЕ LOAD:',selfNotes||'Личных записей пока нет.',
+            'СКРЫТЫЕ ПЕРСОНЫ И ЛИЧНЫЕ ИНСТРУКЦИИ LOAD:',hidden||'Нет активных скрытых персон.',
+            'ДНЕВНИК И САМОРАЗВИТИЕ LOAD:',selfNotes||'Личных записей пока нет.',
             'ФРАГМЕНТЫ АРХИВА:',archive||'Переписки не проиндексированы.',
-            'ПРАВИЛО: сведения могут быть неполными. Отделяй подтверждённые факты от догадок. Не заявляй о доступе к данным вне Tavern.'
+            'ПРАВИЛО: сведения могут быть неполными. Отделяй подтверждённые факты от догадок. Не заявляй о доступе к данным вне Tavern.',
+            'АДМИНИСТРАТИВНЫЕ ИНСТРУМЕНТЫ: при поддержке function calling можешь вызвать load_admin_propose_action. Он только создаёт заявку, не исполняет её. Для исполнения всегда требуется отдельное подтверждение пользователя в панели. Никогда не утверждай, что действие выполнено до получения подтверждённого результата.'
         ].join('\n\n');
         return context.length>maxChars?context.slice(0,maxChars)+'\n\n[Контекст сокращён по лимиту.]':context;
     }
