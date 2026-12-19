@@ -20,7 +20,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         const select=root.querySelector('#la-bind-select'); const current=binding.get();
         const chars=storage.get().characters||[];
         select.innerHTML='<option value="">Load без привязанной карточки</option>'+chars.map((c,i)=>`<option value="${i}">${esc(c.name||'Без имени')} · #${i+1}</option>`).join('');
-        if(current){const idx=chars.findIndex(c=>(c.avatar||'')===current.avatar && c.name===current.name);if(idx>=0)select.value=String(idx);}
+        if(current){const idx=chars.findIndex(c=>c.index===current.index && c.name===current.name);if(idx>=0)select.value=String(idx);}
         root.querySelector('#la-binding-status').textContent=current?`Личность привязана: ${current.name}. Контекст можно сформировать и перенести в чат этой карточки.`:'Карточка не привязана. Сначала проиндексируй карточки персонажей.';
     };
     const render=async()=>{
@@ -48,14 +48,15 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
                 toastr.success(`Проиндексировано чатов: ${r.indexedChats}.`);
             }
             if(b.dataset.a==='bind'){
-                const i=Number(root.querySelector('#la-bind-select').value);const chars=storage.get().characters||[];
-                if(!Number.isInteger(i)||!chars[i])throw new Error('Сначала выбери карточку. Затем проиндексируй её, если список пуст.');
+                const selected=root.querySelector('#la-bind-select').value;const i=Number(selected);const chars=storage.get().characters||[];
+                if(selected===''||!Number.isInteger(i)||!chars[i])throw new Error('Сначала выбери карточку. Затем проиндексируй её, если список пуст.');
                 binding.set(chars[i]);toastr.success(`Load привязан к карточке «${chars[i].name}».`);
             }
             if(b.dataset.a==='unbind'){binding.set(null);toastr.info('Карточка Load отвязана.');}
             if(b.dataset.a==='prompt'){
                 const text=await binding.buildContext();
-                await navigator.clipboard.writeText(text);
+                if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+                else {const area=document.createElement('textarea');area.value=text;root.append(area);area.select();if(!document.execCommand('copy'))throw new Error('Не удалось скопировать контекст.');area.remove();}
                 toastr.success('Личность и доступный контекст Load скопированы. Вставь их в чат привязанной карточки.');
             }
             if(b.dataset.a==='memory'){const input=root.querySelector('#la-memory-input');memory.add(input.value);input.value='';toastr.success('Запись сохранена локально.');}
