@@ -26,10 +26,11 @@ A local-first SillyTavern extension that gives a bound character the Load person
 2. Refresh SillyTavern.
 3. Open Load Administrator in Extensions.
 4. Click **Индексировать карточки персонажей**.
-5. Select the Load card and click **Привязать карточку**.
-6. Enable **Автоматически добавлять память Load...**.
-7. Click **Индексировать все архивы персонажей** once to import older chat archives.
-8. Keep **Автоматически сохранять новые сообщения...** enabled to maintain the local archive.
+5. Click **Индексировать мои персоны** to add the user persona descriptions to Load's archive.
+6. Select the Load card and click **Привязать карточку**.
+7. Enable **Автоматически добавлять память Load...**.
+8. Click **Индексировать все архивы персонажей** once to import older chat archives.
+9. Keep **Автоматически сохранять новые сообщения...** enabled to maintain the local archive.
 
 After setup, the extension injects the Load profile and a bounded selection of local memories/card/chat excerpts into generation requests for the bound character. You no longer need to copy/paste the context manually.
 
