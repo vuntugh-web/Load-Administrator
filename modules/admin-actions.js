@@ -20,11 +20,15 @@ export function createAdminActions({storage,privateSpace,capabilities,context}) 
     return result.result;
   }
   async function backupCard(avatar) {
-    const response=await fetch('/api/characters/export',{method:'POST',headers:headers(),body:JSON.stringify({avatar_url:avatar,format:'json'}),cache:'no-cache'});
-    if(!response.ok) throw new Error('Не удалось создать резервную копию карточки ('+response.status+').');
-    const raw=await response.text();
-    storage.addBackup({kind:'character',target:avatar,content:raw,contentType:'application/json'});
-    return raw;
+    const response=await fetch('/api/characters/export',{method:'POST',headers:headers(),body:JSON.stringify({avatar_url:avatar,format:'png'}),cache:'no-cache'});
+    if(!response.ok) throw new Error('Не удалось создать резервную копию PNG карточки ('+response.status+').');
+    const bytes=new Uint8Array(await response.arrayBuffer());
+    let binary='';
+    const chunk=0x8000;
+    for(let i=0;i<bytes.length;i+=chunk) binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));
+    const base64=btoa(binary);
+    storage.addBackup({kind:'character',target:avatar,content:base64,contentType:'image/png',encoding:'base64'});
+    return base64;
   }
   function requirePermission(id){if(!capabilities.allows(id))throw new Error('Полномочие отключено: '+id);}
   function requireString(v,label){if(typeof v!=='string'||!v.trim())throw new Error('Не указано поле: '+label);return v.trim();}
