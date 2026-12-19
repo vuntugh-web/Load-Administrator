@@ -31,15 +31,17 @@ export function createCharacterBinding(storage, archiveDb) {
         const messages=chats.slice().sort((a,z)=>(z.indexedAt||0)-(a.indexedAt||0))
             .flatMap(c=>(c.messages||[]).slice(-20).map(m=>({character:c.characterName||'Персонаж',isUser:Boolean(m.isUser),text:String(m.text||'').slice(0,450)}))).slice(0,42);
         const memories=(d.memories||[]).slice(0,60).map(x=>`- [${x.category||'заметка'}] ${String(x.text||'').slice(0,500)}`).join('\n');
+        const personas=(d.personas||[]).slice(0,40).map(x=>`- ${x.name}${x.active?' [активная]':''}: ${[x.title,x.description].filter(Boolean).join(' | ').slice(0,900)}`).join('\\n');
         const characters=(d.characters||[]).slice(0,70).map(x=>`- ${x.name}: ${[x.description,x.personality,x.scenario,x.firstMessage,x.exampleMessages,x.systemPrompt,x.postHistoryInstructions,(x.tags||[]).join(', ')].filter(Boolean).join(' | ').slice(0,650)}`).join('\n');
         const archive=messages.map(x=>`[${x.character}] ${x.isUser?'Пользователь':'Персонаж'}: ${x.text}`).join('\n');
-        const stats=`Чатов: ${chats.length}; карточек: ${(d.characters||[]).length}; событий: ${(d.events||[]).length}; заметок: ${(d.memories||[]).length}.`;
+        const stats=`Чатов: ${chats.length}; карточек: ${(d.characters||[]).length}; персон: ${(d.personas||[]).length}; событий: ${(d.events||[]).length}; заметок: ${(d.memories||[]).length}.`;
         const context=[
             LOAD_SYSTEM_PROFILE,
             b?`ТВОЯ ПРИВЯЗАННАЯ КАРТОЧКА: ${b.name}. Ты говоришь от её имени, сохраняя её каноничную личность.`:'Ты — Load. Карточка пока не привязана.',
             'АДМИНИСТРАТИВНЫЙ СТАТУС: локальная база SillyTavern. Ниже только проиндексированные сведения.',
             stats,'ПАМЯТЬ И ПРЕДПОЧТЕНИЯ ПОЛЬЗОВАТЕЛЯ:',memories||'Нет сохранённых заметок.',
-            'КАРТОЧКИ И ИХ ОПИСАНИЯ:',characters||'Карточки не проиндексированы.',
+            'ПЕРСОНЫ ПОЛЬЗОВАТЕЛЯ И ИХ ОПИСАНИЯ:',personas||'Персоны не проиндексированы.',
+            'КАРТОЧКИ ПЕРСОНАЖЕЙ И ИХ ОПИСАНИЯ:',characters||'Карточки не проиндексированы.',
             'ФРАГМЕНТЫ АРХИВА:',archive||'Переписки не проиндексированы.',
             'ПРАВИЛО: сведения могут быть неполными. Отделяй подтверждённые факты от догадок. Не заявляй о доступе к данным вне Tavern.'
         ].join('\n\n');
