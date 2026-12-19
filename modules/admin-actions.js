@@ -22,13 +22,11 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
   async function backupCard(avatar) {
     const response=await fetch('/api/characters/export',{method:'POST',headers:headers(),body:JSON.stringify({avatar_url:avatar,format:'png'}),cache:'no-cache'});
     if(!response.ok) throw new Error('Не удалось создать резервную копию PNG карточки ('+response.status+').');
-    const bytes=new Uint8Array(await response.arrayBuffer());
-    let binary='';
-    const chunk=0x8000;
-    for(let i=0;i<bytes.length;i+=chunk) binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));
-    const base64=btoa(binary);
-    storage.addBackup({kind:'character',target:avatar,content:base64,contentType:'image/png',encoding:'base64'});
-    return base64;
+    const bytes=await response.arrayBuffer();
+    const id=crypto.randomUUID();
+    await archiveDb.putBackup({id,kind:'character',target:avatar,content:bytes,contentType:'image/png',createdAt:Date.now()});
+    storage.addBackup({kind:'character',target:avatar,contentType:'image/png',encoding:'indexeddb',indexedBackupId:id});
+    return id;
   }
   function requirePermission(id){if(!capabilities.allows(id))throw new Error('Полномочие отключено: '+id);}
   function requireString(v,label){if(typeof v!=='string'||!v.trim())throw new Error('Не указано поле: '+label);return v.trim();}
