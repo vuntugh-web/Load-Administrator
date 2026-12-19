@@ -7,6 +7,7 @@ import { createMemoryManager } from './modules/memory.js';
 import { createCharacterBinding } from './modules/character-binding.js';
 import { createLiveSync } from './modules/live-sync.js';
 import { analyzeLocalArchive } from './modules/archive-analysis.js';
+import { inspectTavern } from './modules/tavern-monitor.js';
 import { buildDashboard } from './ui/dashboard.js';
 
 let liveSyncInstance=null;
@@ -60,7 +61,8 @@ jQuery(async () => {
         onScanArchives:progress=>scanAllArchives(SillyTavern.getContext(),archiveDb,progress),
         onExport:async()=>storage.exportData(await archiveDb.all()),
         onClear:async()=>{storage.clear();await archiveDb.clear();},
-        onAnalyze:async()=>analyzeLocalArchive(SillyTavern.getContext(),binding,storage)
+        onAnalyze:async()=>analyzeLocalArchive(SillyTavern.getContext(),binding,storage),
+        onMonitor:async()=>inspectTavern(SillyTavern.getContext())
     });
     const host=document.querySelector('#extensions_settings2');
     if(host)host.append(panel);
