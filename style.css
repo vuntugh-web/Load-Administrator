@@ -22,3 +22,8 @@
 .la-memory-add button,.la-item button{border:1px solid #78628e;border-radius:6px;background:rgba(111,78,139,.2);color:inherit;padding:7px}
 .la-grid button:disabled{opacity:.55;cursor:wait}
 .la-item button{float:right;font-size:.75em;padding:2px 6px}
+
+.la-binding{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center}
+.la-binding select{min-width:0;width:100%;padding:8px;background:rgba(20,15,26,.55);color:inherit;border:1px solid #78628e;border-radius:6px}
+.la-binding button{padding:8px;border:1px solid #9a78b4;border-radius:6px;background:rgba(111,78,139,.24);color:inherit}
+@media(max-width:600px){.la-binding{grid-template-columns:1fr 1fr}.la-binding select{grid-column:1/-1}}
