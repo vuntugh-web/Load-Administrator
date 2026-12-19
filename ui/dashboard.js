@@ -84,7 +84,8 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
             return '<div class="la-item"><b>' + esc(x.title || x.kind) + '</b><small>' + esc(x.text).slice(0,360) + '</small></div>';
         }).join('') || '<i>Дневник пока пуст.</i>';
         root.querySelector('#la-proposals').innerHTML = (d.proposals || []).slice(0,12).map(function(x) {
-            const controls = x.status === 'pending' ? ' <button data-proposal-approve="' + esc(x.id) + '">Подтвердить и выполнить</button> <button data-proposal-reject="' + esc(x.id) + '">Отклонить</button>' : '';\n            const outcome=x.result?.message||x.error||'';
+            const controls = x.status === 'pending' ? ' <button data-proposal-approve="' + esc(x.id) + '">Подтвердить и выполнить</button> <button data-proposal-reject="' + esc(x.id) + '">Отклонить</button>' : '';
+            const outcome=x.result?.message||x.error||'';
             return '<div class="la-item"><b>' + esc(x.type) + '</b> · ' + esc(x.target) + '<small>' + esc(x.reason) + ' · ' + esc(x.status) + ' ' + esc(outcome) + controls + '</small></div>';
         }).join('') || '<i>Очередь пуста.</i>';
         root.querySelector('#la-backups').innerHTML=(d.backups||[]).slice(0,12).map(x=>'<div class="la-item"><b>'+esc(x.kind==='chat'?'Чат':'Карточка')+'</b> · '+esc(x.target)+' <small>'+new Date(x.createdAt).toLocaleString('ru-RU')+' · <button data-backup-download="'+esc(x.id)+'">Скачать копию</button></small></div>').join('')||'<i>Резервных копий пока нет.</i>';
@@ -105,7 +106,8 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     });
     root.addEventListener('click',async e=>{
 
-        const backupDownload=e.target.closest('[data-backup-download]');\n        if(backupDownload){const item=(storage.get().backups||[]).find(x=>x.id===backupDownload.dataset.backupDownload);if(!item)throw new Error('Резервная копия не найдена.');const blob=new Blob([item.content],{type:item.contentType||'application/octet-stream'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='load-backup-'+String(item.target).replace(/[^a-z0-9_-]/gi,'_')+(item.kind==='chat'?'.jsonl':'.json');a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);return;}
+        const backupDownload=e.target.closest('[data-backup-download]);
+        if(backupDownload){const item=(storage.get().backups||[]).find(x=>x.id===backupDownload.dataset.backupDownload);if(!item)throw new Error('Резервная копия не найдена.');const blob=new Blob([item.content],{type:item.contentType||'application/octet-stream'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='load-backup-'+String(item.target).replace(/[^a-z0-9_-]/gi,'_')+(item.kind==='chat'?'.jsonl':'.json');a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);return;}
         const hiddenToggle = e.target.closest('[data-hidden-toggle]');
         if (hiddenToggle) { const p = privateSpace.list().find(x => x.id === hiddenToggle.dataset.hiddenToggle); if (p) adminActions.saveHiddenPersona({...p,enabled:!p.enabled}); await render(); return; }
         const hiddenRemove = e.target.closest('[data-hidden-remove]');
