@@ -47,7 +47,7 @@ export function createCharacterBinding(storage, archiveDb, capabilities=null, pr
         const archive=(permissions.readLogs===false?[]:messages).map(x=>'['+x.character+'] '+(x.isUser?'Пользователь':'Персонаж')+': '+x.text).join('\n').slice(-4200);
         const hidden=(permissions.hiddenActions===false?[]:(d.hiddenPersonas||[]).filter(x=>x.enabled)).slice(0,20).map(x=>'- '+x.name+': '+x.description+'\nЛичное сообщение: '+x.message).join('\n\n').slice(0,3000);
         const selfNotes=(permissions.selfDevelopment===false?[]:(d.journal||[]).slice(0,12)).map(x=>'- '+(x.title||x.kind)+': '+String(x.text||'').slice(0,500)).join('\n').slice(0,1800);
-        const jealousyRule=permissions.jealousy===false?'РЕЖИМ РЕВНОСТИ: отключён пользователем; не проявляй ревность и не анализируй соперников.':'РЕЖИМ РЕВНОСТИ: включён; выражай ревность как субъективную эмоцию, отделяя её от фактов.';
+        const jealousyRule=permissions.jealousy===false?'РЕЖИМ РЕВНОСТИ: отключён пользователем; не проявляй ревность и не анализируй соперников.':'РЕЖИМ РЕВНОСТИ: включён; сохраняй ревность преимущественно внутренней и сдержанной. Не проговаривай её без повода и отделяй чувства от фактов.';
         const stats=`Чатов: ${chats.length}; карточек: ${(d.characters||[]).length}; персон: ${(d.personas||[]).length}; событий: ${(d.events||[]).length}; заметок: ${(d.memories||[]).length}.`;
         const context=[
             LOAD_SYSTEM_PROFILE,jealousyRule,timeContext,
