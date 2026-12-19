@@ -12,7 +12,8 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
   let index=chars.findIndex(x=>x.avatar===bound.avatar);
   if(index<0)throw new Error('Привязанная карточка не найдена в текущем списке Tavern.');
   const character=chars[index];
-  await live.selectCharacterById?.(index);
+  if(typeof live.selectCharacterById!=='function'||typeof live.openCharacterChat!=='function')throw new Error('Эта версия SillyTavern не предоставляет API открытия чата персонажа.');
+  await live.selectCharacterById(index);
   let chatName=character.chat;
   if(!chatName){
    const response=await fetch('/api/characters/chats',{method:'POST',headers:live.getRequestHeaders?.()||{'Content-Type':'application/json'},body:JSON.stringify({avatar_url:bound.avatar,simple:true}),cache:'no-cache'});
@@ -120,8 +121,10 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
     const backupId=crypto.randomUUID();
     await archiveDb.putBackup({id:backupId,kind:'message',target:(message.name||'сообщение')+' · '+record.chatId,content:record,contentType:'application/json',createdAt:Date.now()});
     const backup=storage.addBackup({kind:'message',target:(message.name||'сообщение')+' · '+record.chatId,contentType:'application/json',encoding:'indexeddb',indexedBackupId:backupId,messageIndex:index,chatId:record.chatId});
+    const previousLength=chat.length;
     if(typeof live.deleteMessage==='function')await live.deleteMessage(index,undefined,false,false);
     else {chat.splice(index,1);await live.saveChat?.();await live.printMessages?.();}
+    if(chat.length!==previousLength-1)throw new Error('Tavern не удалила сообщение. Копия сохранена, исходное сообщение не подтверждено как удалённое.');
     capabilities.audit('MESSAGE_DELETED_BY_LOAD',{index,chatId:record.chatId,author:message.name||'unknown',isUser:Boolean(message.is_user),backupId:backup.id});
     return {message:'Сообщение удалено. Резервная копия сохранена; его можно восстановить из панели.',backupId:backup.id,index,author:message.name||'unknown'};
    }
