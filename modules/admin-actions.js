@@ -37,13 +37,16 @@ export function createAdminActions({storage,privateSpace,capabilities,context}) 
         const newName=requireString(d.newFileName,'newFileName').replace(/[\\/]/g,'').slice(0,120);
         if(oldName===newName) throw new Error('Новое имя совпадает со старым.');
         await backupChat(avatar,oldName,false);
-        const result=await post('/api/chats/rename',{is_group:false,avatar_url:avatar,original_file:oldName+'.jsonl',renamed_file:newName+'.jsonl'});
+        let result;
+        if(String(context?.chatId||'')===oldName && !context?.groupId && typeof context.renameChat==='function') { await context.renameChat(oldName,newName); result={sanitizedFileName:newName}; }
+        else result=await post('/api/chats/rename',{is_group:false,avatar_url:avatar,original_file:oldName+'.jsonl',renamed_file:newName+'.jsonl'});
         capabilities.audit('CHAT_RENAMED',{avatar,oldName,newName,backupCreated:true});
         return {message:'Чат переименован: '+(result.sanitizedFileName||newName),backup:true};
       }
       case 'deleteChat': {
         requirePermission('chats'); const avatar=requireString(d.avatar_url,'avatar_url');
         const fileName=requireString(d.fileName,'fileName').replace(/\.jsonl$/i,'');
+        if(String(context?.chatId||'')===fileName && !context?.groupId) throw new Error('Сначала переключись на другой чат. Нельзя удалять открытый чат через Load.');
         await backupChat(avatar,fileName,false);
         await post('/api/chats/delete',{avatar_url:avatar,chatfile:fileName+'.jsonl'});
         capabilities.audit('CHAT_DELETED',{avatar,fileName,backupCreated:true});
@@ -53,7 +56,9 @@ export function createAdminActions({storage,privateSpace,capabilities,context}) 
         requirePermission('cards'); const avatar=requireString(d.avatar_url,'avatar_url');
         const newName=requireString(d.newName,'newName').slice(0,100);
         await backupCard(avatar);
+        if(String(context?.characters?.[context?.characterId]?.avatar||'')===avatar) throw new Error('Сначала переключись с этой карточки на другого персонажа.');
         const result=await post('/api/characters/rename',{avatar_url:avatar,new_name:newName});
+        await context?.getCharacters?.();
         capabilities.audit('CARD_RENAMED',{oldAvatar:avatar,newAvatar:result.avatar,newName,backupCreated:true});
         return {message:'Карточка переименована: '+result.avatar,avatar:result.avatar,backup:true};
       }
@@ -66,6 +71,7 @@ export function createAdminActions({storage,privateSpace,capabilities,context}) 
         if(!currentName) throw new Error('Не удалось определить имя карточки.');
         await backupCard(avatar);
         await post('/api/characters/edit-attribute',{avatar_url:avatar,ch_name:currentName,field,value:d.value});
+        await context?.getCharacters?.();
         capabilities.audit('CARD_FIELD_EDITED',{avatar,field,backupCreated:true});
         return {message:'Поле карточки обновлено: '+field,backup:true};
       }
@@ -73,7 +79,9 @@ export function createAdminActions({storage,privateSpace,capabilities,context}) 
         requirePermission('cards'); const avatar=requireString(d.avatar_url,'avatar_url');
         if(d.deleteChats===true) throw new Error('Удаление карточки вместе со всеми чатами пока заблокировано. Сначала удали или сохрани чаты отдельно.');
         await backupCard(avatar);
+        if(String(context?.characters?.[context?.characterId]?.avatar||'')===avatar) throw new Error('Сначала переключись с этой карточки на другого персонажа.');
         await post('/api/characters/delete',{avatar_url:avatar,delete_chats:false});
+        await context?.getCharacters?.();
         capabilities.audit('CARD_DELETED',{avatar,backupCreated:true,chatsPreserved:true});
         return {message:'Карточка удалена. Её чаты не затронуты, резервная копия карточки сохранена.',backup:true};
       }
