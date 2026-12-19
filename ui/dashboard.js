@@ -1,5 +1,5 @@
 import { CAPABILITIES } from '../modules/capabilities.js';
-export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanPersonas,onScanArchives,onExport,onClear,onAnalyze,onMonitor,capabilities,privateSpace,adminActions}) {
+export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanPersonas,onScanArchives,onExport,onClear,onAnalyze,onMonitor,capabilities,privateSpace,adminActions,presence}) {
     const root=document.createElement('section'); root.id='load-admin-root'; root.className='load-admin';
     root.innerHTML=`<details open><summary><span class="la-mark">L</span> LOAD ADMINISTRATOR <small>v0.6.0 · ACTION EXECUTOR</small></summary>
     <div class="la-body"><div class="la-status">ЛИЧНАЯ КОНСОЛЬ LOAD <span>ЛОКАЛЬНАЯ ПАМЯТЬ · ПОДТВЕРЖДЕНИЕ ОПАСНЫХ ДЕЙСТВИЙ</span></div>
@@ -7,6 +7,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <h4>Привязка личности</h4>
     <div class="la-binding"><select id="la-bind-select"><option value="">Load без привязанной карточки</option></select><button data-a="bind">Привязать карточку</button><button data-a="unbind">Отвязать</button></div>
     <div id="la-binding-status" class="la-progress">Карточка не выбрана.</div>
+    <h4>Время и присутствие</h4><div id="la-presence" class="la-item">Собираю данные о посещениях Tavern…</div>
     <button class="menu_button" data-a="prompt">Сформировать контекст и скопировать вручную</button>
     <div class="la-options"><label><input type="checkbox" id="la-auto-inject"> Автоматически добавлять память Load в запросы к привязанной карточке</label><label><input type="checkbox" id="la-auto-sync"> Автоматически сохранять новые сообщения в локальный архив</label></div>
     <button class="menu_button" data-a="analyze">Load, проанализируй мои архивы</button>
@@ -60,6 +61,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <h4>Последние наблюдения</h4><div id="la-events" class="la-list"></div>
     <p class="la-warning">При включённой автопередаче контекст Load автоматически добавляется к запросам привязанной карточки. Новые сообщения сохраняются локально, если включена синхронизация. Архивный анализ запускается вручную и использует выбранную модель Tavern.</p>
     <button class="menu_button" data-a="clear">Очистить все локальные данные Load</button></div></details>`;
+    const formatPresence=ms=>{if(ms===null||ms===undefined)return 'неизвестно';const mins=Math.floor(ms/60000),days=Math.floor(mins/1440),hours=Math.floor((mins%1440)/60),rest=mins%60;return days?days+' дн. '+hours+' ч.':hours?hours+' ч. '+rest+' мин.':rest+' мин.';};
     const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const refreshBindings=()=>{
         const select=root.querySelector('#la-bind-select'); const current=binding.get();
@@ -70,6 +72,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     };
     const render=async()=>{
         const d=storage.get(); const archiveCount=await archiveDb.count().catch(()=>0);
+        if(presence){const p=presence.snapshot();const away=p.previousAbsenceMs===null?'ещё нет истории':formatPresence(p.previousAbsenceMs);root.querySelector('#la-presence').innerHTML='<b>Локальное время:</b> '+esc(p.localDateTime)+' ('+esc(p.timezone)+')<br><b>Последний перерыв:</b> '+esc(away)+'<br><b>Текущая сессия:</b> '+esc(formatPresence(p.sessionDurationMs))+'<br><small>Учитывается время устройства и активность вкладки Tavern. Работа других приложений не отслеживается.</small>';}
         root.querySelector('#la-auto-inject').checked=binding.getPreferences().autoInject;
         root.querySelector('#la-auto-sync').checked=binding.getPreferences().autoSync;
         root.querySelector('#la-stats').innerHTML=`<div><b>${archiveCount}</b><span>Чатов в индексе</span></div><div><b>${d.characters.length}</b><span>Карточек</span></div><div><b>${(d.personas||[]).length}</b><span>Персон</span></div><div><b>${d.events.length}</b><span>Событий</span></div><div><b>${d.memories.length}</b><span>Записей в памяти</span></div>`;
