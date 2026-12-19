@@ -76,7 +76,7 @@ jQuery(async () => {
     if(host)host.append(panel);
     observer.start();
     liveSyncInstance.attach();
-    console.info('[Load Administrator] v0.5.0 Personal Administrator online. Permission system and private space enabled.');
+    console.info('[Load Administrator] v0.6.0 Action Executor online. Approval-gated Tavern actions enabled.');
 });
 
 export function onDisable() {
