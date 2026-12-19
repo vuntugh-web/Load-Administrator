@@ -69,7 +69,7 @@ jQuery(async () => {
     if(host)host.append(panel);
     observer.start();
     liveSyncInstance.attach();
-    console.info('[Load Administrator] v0.4.0 Yandere Core online. Prompt injection and local live sync enabled.');
+    console.info('[Load Administrator] v0.4.1 Yandere Core online. Prompt injection and local live sync enabled.');
 });
 
 export function onDisable() {
