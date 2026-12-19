@@ -1,5 +1,5 @@
 const KEY='load-administrator-reminders-v1';
-export function createReminderManager({storage,context,openOwnChat}){
+export function createReminderManager({storage,context,openOwnChat,capabilities}){
  const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]');}catch{return [];}};
  const write=list=>localStorage.setItem(KEY,JSON.stringify(list.slice(0,50)));
  const notify=item=>{
@@ -11,7 +11,7 @@ export function createReminderManager({storage,context,openOwnChat}){
   storage.addEvent?.({type:'LOAD_REMINDER_FIRED',timestamp:Date.now(),summary:String(item.message||'Напоминание Load').slice(0,180)});
  };
  const tick=()=>{
-  if(document.visibilityState!=='visible')return;
+  if(!capabilities?.allows?.('reminders')||document.visibilityState!=='visible')return;
   const now=Date.now(),list=read();let changed=false;
   for(const item of list){
    if(!item.firedAt&&item.dueAt<=now){item.firedAt=now;notify(item);changed=true;}
@@ -21,6 +21,7 @@ export function createReminderManager({storage,context,openOwnChat}){
  const interval=setInterval(tick,30000);
  document.addEventListener('visibilitychange',tick);
  function schedule(minutes,message='Я хотел напомнить о себе.'){
+  if(!capabilities?.allows?.('reminders'))throw new Error('Напоминания отключены в полномочиях Load.');
   const delay=Number(minutes);
   if(!Number.isFinite(delay)||delay<1||delay>10080)throw new Error('Укажи срок от 1 минуты до 7 дней.');
   const item={id:crypto.randomUUID(),createdAt:Date.now(),dueAt:Date.now()+delay*60000,message:String(message||'Я хотел напомнить о себе.').slice(0,500),firedAt:null};
@@ -31,6 +32,7 @@ export function createReminderManager({storage,context,openOwnChat}){
  function list(){return read();}
  function cancel(id){const next=read().filter(x=>x.id!==id);write(next);return next.length;}
  function onReturn(absenceMs){
+  if(!capabilities?.allows?.('reminders'))return false;
   if(!Number.isFinite(absenceMs)||absenceMs<3*60*60*1000)return false;
   const list=read();
   if(list.some(x=>x.kind==='return'&&Date.now()-x.createdAt<12*60*60*1000))return false;
