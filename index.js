@@ -159,7 +159,7 @@ jQuery(async () => {
     }
     observer.start();
     liveSyncInstance.attach();
-    console.info('[Load Administrator] v0.7.0 Presence tracking online.');
+    console.info('[Load Administrator] v0.8.0 Autonomous action tools and local presence tracking online.');
 });
 
 export function onDisable() {
