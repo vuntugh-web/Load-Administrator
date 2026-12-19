@@ -1,27 +1,120 @@
 import { applyLoadTheme } from './capabilities.js';
-export function createAdminActions({storage,privateSpace,capabilities}) {
+
+const EDITABLE_CARD_FIELDS = new Set([
+  'description','personality','scenario','first_mes','mes_example',
+  'creator_notes','creator','tags','system_prompt','post_history_instructions'
+]);
+
+export function createAdminActions({storage,privateSpace,capabilities,context}) {
+  const headers=()=>context?.getRequestHeaders?.()||{'Content-Type':'application/json'};
+  async function post(endpoint,body) {
+    const response=await fetch(endpoint,{method:'POST',headers:headers(),body:JSON.stringify(body),cache:'no-cache'});
+    if(!response.ok) throw new Error('SillyTavern API '+endpoint+' вернул '+response.status);
+    const type=response.headers.get('content-type')||'';
+    return type.includes('application/json')?response.json():response.text();
+  }
+  async function backupChat(avatar,fileName,isGroup=false) {
+    const result=await post('/api/chats/export',{file:fileName.endsWith('.jsonl')?fileName:fileName+'.jsonl',avatar_url:avatar,is_group:isGroup,format:'jsonl',exportfilename:'load-backup.jsonl'});
+    if(typeof result?.result!=='string') throw new Error('Не удалось получить резервную копию чата.');
+    storage.addBackup({kind:'chat',target:fileName,avatar_url:avatar,content:result.result,contentType:'application/x-ndjson'});
+    return result.result;
+  }
+  async function backupCard(avatar) {
+    const response=await fetch('/api/characters/export',{method:'POST',headers:headers(),body:JSON.stringify({avatar_url:avatar,format:'json'}),cache:'no-cache'});
+    if(!response.ok) throw new Error('Не удалось создать резервную копию карточки ('+response.status+').');
+    const raw=await response.text();
+    storage.addBackup({kind:'character',target:avatar,content:raw,contentType:'application/json'});
+    return raw;
+  }
+  function requirePermission(id){if(!capabilities.allows(id))throw new Error('Полномочие отключено: '+id);}
+  function requireString(v,label){if(typeof v!=='string'||!v.trim())throw new Error('Не указано поле: '+label);return v.trim();}
+  async function execute(item) {
+    const d=item.details||{};
+    switch(item.type) {
+      case 'renameChat': {
+        requirePermission('chats'); const avatar=requireString(d.avatar_url,'avatar_url');
+        const oldName=requireString(d.oldFileName,'oldFileName').replace(/\.jsonl$/i,'');
+        const newName=requireString(d.newFileName,'newFileName').replace(/[\\/]/g,'').slice(0,120);
+        if(oldName===newName) throw new Error('Новое имя совпадает со старым.');
+        await backupChat(avatar,oldName,false);
+        const result=await post('/api/chats/rename',{is_group:false,avatar_url:avatar,original_file:oldName+'.jsonl',renamed_file:newName+'.jsonl'});
+        capabilities.audit('CHAT_RENAMED',{avatar,oldName,newName,backupCreated:true});
+        return {message:'Чат переименован: '+(result.sanitizedFileName||newName),backup:true};
+      }
+      case 'deleteChat': {
+        requirePermission('chats'); const avatar=requireString(d.avatar_url,'avatar_url');
+        const fileName=requireString(d.fileName,'fileName').replace(/\.jsonl$/i,'');
+        await backupChat(avatar,fileName,false);
+        await post('/api/chats/delete',{avatar_url:avatar,chatfile:fileName+'.jsonl'});
+        capabilities.audit('CHAT_DELETED',{avatar,fileName,backupCreated:true});
+        return {message:'Чат удалён. Локальная резервная копия сохранена в Load.',backup:true};
+      }
+      case 'renameCard': {
+        requirePermission('cards'); const avatar=requireString(d.avatar_url,'avatar_url');
+        const newName=requireString(d.newName,'newName').slice(0,100);
+        await backupCard(avatar);
+        const result=await post('/api/characters/rename',{avatar_url:avatar,new_name:newName});
+        capabilities.audit('CARD_RENAMED',{oldAvatar:avatar,newAvatar:result.avatar,newName,backupCreated:true});
+        return {message:'Карточка переименована: '+result.avatar,avatar:result.avatar,backup:true};
+      }
+      case 'editCard': {
+        requirePermission('cards'); const avatar=requireString(d.avatar_url,'avatar_url');
+        const field=requireString(d.field,'field');
+        if(!EDITABLE_CARD_FIELDS.has(field)) throw new Error('Это поле карточки запрещено для редактирования.');
+        const char=await post('/api/characters/get',{avatar_url:avatar});
+        const currentName=String(char.name||char.data?.name||'');
+        if(!currentName) throw new Error('Не удалось определить имя карточки.');
+        await backupCard(avatar);
+        await post('/api/characters/edit-attribute',{avatar_url:avatar,ch_name:currentName,field,value:d.value});
+        capabilities.audit('CARD_FIELD_EDITED',{avatar,field,backupCreated:true});
+        return {message:'Поле карточки обновлено: '+field,backup:true};
+      }
+      case 'deleteCard': {
+        requirePermission('cards'); const avatar=requireString(d.avatar_url,'avatar_url');
+        if(d.deleteChats===true) throw new Error('Удаление карточки вместе со всеми чатами пока заблокировано. Сначала удали или сохрани чаты отдельно.');
+        await backupCard(avatar);
+        await post('/api/characters/delete',{avatar_url:avatar,delete_chats:false});
+        capabilities.audit('CARD_DELETED',{avatar,backupCreated:true,chatsPreserved:true});
+        return {message:'Карточка удалена. Её чаты не затронуты, резервная копия карточки сохранена.',backup:true};
+      }
+      default: throw new Error('Тип действия не поддерживается исполнителем: '+item.type);
+    }
+  }
   return {
     applyTheme({accent,background,wallpaper}) {
-      if(!capabilities.allows('appearance')) throw new Error('Способность «Изменение оформления» отключена.');
-      applyLoadTheme({accent,background,wallpaper});
-      capabilities.audit('THEME_APPLIED',{accent,background,wallpaper:Boolean(wallpaper)});
-      return true;
+      requirePermission('appearance'); applyLoadTheme({accent,background,wallpaper});
+      capabilities.audit('THEME_APPLIED',{accent,background,wallpaper:Boolean(wallpaper)}); return true;
     },
     saveHiddenPersona(data) {
-      if(!capabilities.allows('personas')||!capabilities.allows('hiddenActions')) throw new Error('Для скрытых персон включи «Управление персонами» и «Скрытые действия».');
+      requirePermission('personas'); requirePermission('hiddenActions');
       const persona=privateSpace.save(data);
-      capabilities.audit('HIDDEN_PERSONA_SAVED',{id:persona.id,name:persona.name});
-      return persona;
+      capabilities.audit('HIDDEN_PERSONA_SAVED',{id:persona.id,name:persona.name}); return persona;
     },
     writeJournal(title,text) {
-      if(!capabilities.allows('longMemory')) throw new Error('Долгосрочная память отключена.');
-      privateSpace.journal(title,text,'load-entry');
-      capabilities.audit('JOURNAL_ENTRY',{title});
-      return true;
+      requirePermission('longMemory'); privateSpace.journal(title,text,'load-entry');
+      capabilities.audit('JOURNAL_ENTRY',{title}); return true;
     },
     propose(type,target,reason,details) {
-      if(!capabilities.allows('suggestions')) throw new Error('Самостоятельные предложения отключены.');
-      return capabilities.propose(type,target,reason,details);
-    }
+      requirePermission('suggestions');
+      return capabilities.propose(type,target,reason,{...details,requiresApproval:true});
+    },
+    async executeProposal(id) {
+      const item=(storage.get().proposals||[]).find(x=>x.id===id);
+      if(!item||item.status!=='pending') throw new Error('Предложение уже обработано или не найдено.');
+      if(!item.requiresApproval) throw new Error('Для выполнения требуется явное подтверждение.');
+      storage.updateProposal(id,{status:'executing',startedAt:Date.now()});
+      capabilities.audit('ACTION_EXECUTION_STARTED',{id,type:item.type,target:item.target});
+      try {
+        const result=await execute(item);
+        storage.updateProposal(id,{status:'executed',result,finishedAt:Date.now()});
+        capabilities.audit('ACTION_EXECUTED',{id,type:item.type,result});
+        return result;
+      } catch(error) {
+        storage.updateProposal(id,{status:'failed',error:String(error?.message||error),finishedAt:Date.now()});
+        capabilities.audit('ACTION_FAILED',{id,type:item.type,error:String(error?.message||error)});
+        throw error;
+      }
+    },
+    listBackups(){return storage.get().backups||[];}
   };
 }
