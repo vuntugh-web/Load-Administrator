@@ -50,7 +50,7 @@ jQuery(async () => {
     const adminActions=createAdminActions({storage,privateSpace,capabilities});
     const binding=createCharacterBinding(storage,archiveDb,capabilities);
     restoreLoadTheme();
-    const observer=createObserver(context,storage);
+    const observer=createObserver(context,storage,capabilities);
     liveSyncInstance=createLiveSync(storage,archiveDb,binding);
     const panel=await buildDashboard({
         storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,
@@ -69,7 +69,7 @@ jQuery(async () => {
         onScanArchives:progress=>scanAllArchives(SillyTavern.getContext(),archiveDb,progress),
         onExport:async()=>storage.exportData(await archiveDb.all()),
         onClear:async()=>{storage.clear();await archiveDb.clear();},
-        onAnalyze:async()=>analyzeLocalArchive(SillyTavern.getContext(),binding,storage),
+        onAnalyze:async()=>{if(!capabilities.allows('relationshipAnalysis'))throw new Error('Анализ отношений отключён.');if(!capabilities.allows('readLogs'))throw new Error('Чтение логов отключено.');return analyzeLocalArchive(SillyTavern.getContext(),binding,storage);},
         onMonitor:async()=>inspectTavern(SillyTavern.getContext())
     });
     const host=document.querySelector('#extensions_settings2');
