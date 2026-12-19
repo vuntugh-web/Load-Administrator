@@ -1,4 +1,4 @@
-export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanArchives,onExport,onClear,onAnalyze,onMonitor}) {
+export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanPersonas,onScanArchives,onExport,onClear,onAnalyze,onMonitor}) {
     const root=document.createElement('section'); root.id='load-admin-root'; root.className='load-admin';
     root.innerHTML=`<details open><summary><span class="la-mark">L</span> LOAD ADMINISTRATOR <small>v0.4.0 · YANDERE CORE</small></summary>
     <div class="la-body"><div class="la-status">ЛИЧНАЯ КОНСОЛЬ LOAD <span>ЛОКАЛЬНАЯ ПАМЯТЬ · ПОДТВЕРЖДЕНИЕ ОПАСНЫХ ДЕЙСТВИЙ</span></div>
@@ -11,7 +11,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <button class="menu_button" data-a="analyze">Load, проанализируй мои архивы</button>
     <h4>Монитор Tavern</h4><button class="menu_button" data-a="monitor">Проверить состояние Tavern и расширения</button><div id="la-monitor" class="la-list">Монитор ещё не запускался.</div>
     <div class="la-progress" id="la-progress">Готово к работе.</div><div class="la-stats" id="la-stats"></div>
-    <div class="la-grid"><button data-a="archives">Индексировать все архивы персонажей</button><button data-a="chat">Просканировать текущий чат</button><button data-a="chars">Индексировать карточки персонажей</button><button data-a="export">Экспортировать резервную копию</button></div>
+    <div class="la-grid"><button data-a="archives">Индексировать все архивы персонажей</button><button data-a="chat">Просканировать текущий чат</button><button data-a="chars">Индексировать карточки персонажей</button><button data-a="personas">Индексировать мои персоны</button><button data-a="export">Экспортировать резервную копию</button></div>
     <h4>Обзор переписок и привязанностей</h4><div id="la-overview" class="la-list">Пока нет данных.</div>
     <h4>Постоянная память</h4><div class="la-memory-add"><textarea id="la-memory-input" rows="2" placeholder="Факт, предпочтение или событие для памяти Load..."></textarea><button data-a="memory">Сохранить в память</button></div><div id="la-memories" class="la-list"></div>
     <h4>Предложения Load</h4><div id="la-pending" class="la-list"></div>
@@ -48,6 +48,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
             b.disabled=true;
             if(b.dataset.a==='chat'){const r=await onScanChat();storage.addScan(r);toastr.success(`Снимок сохранён: ${r.messageCount} сообщений.`);}
             if(b.dataset.a==='chars'){const r=onScanCharacters();storage.setCharacters(r);toastr.success(`Проиндексировано карточек: ${r.length}.`);}
+            if(b.dataset.a==='personas'){const r=onScanPersonas();storage.setPersonas(r);toastr.success(`Проиндексировано персон: ${r.length}.`);}
             if(b.dataset.a==='archives'){
                 root.querySelector('#la-progress').textContent='Сканирую архивы…';
                 const r=await onScanArchives(p=>root.querySelector('#la-progress').textContent=`${({listing:'Получаю список архивов',indexing:'Индексирую переписки'}[p.phase]||p.phase)}: ${p.character||''} · ${p.indexedChats}/${p.totalChats}`);
