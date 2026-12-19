@@ -105,7 +105,8 @@ jQuery(async () => {
             console.warn('[Load Administrator] Function tool registration failed:',error);
         }
     }
-\n    const panel=await buildDashboard({
+
+    const panel=await buildDashboard({
         storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,
         onScanChat:async()=>{
             const scan=scanCurrentChat(SillyTavern.getContext());
@@ -127,6 +128,22 @@ jQuery(async () => {
     });
     const host=document.querySelector('#extensions_settings2');
     if(host)host.append(panel);
+    const menu=document.querySelector('#extensionsMenu');
+    if(menu && !document.querySelector('#load-admin-menu-button')) {
+        const menuButton=document.createElement('div');
+        menuButton.id='load-admin-menu-button';
+        menuButton.className='list-group-item flex-container flexGap5 interactable';
+        menuButton.tabIndex=0;
+        menuButton.setAttribute('role','button');
+        menuButton.innerHTML='<i class="fa-solid fa-user-secret"></i><span>Load Administrator</span>';
+        const openPanel=()=>{
+            panel.querySelector('details')?.setAttribute('open','');
+            panel.scrollIntoView({behavior:'smooth',block:'start'});
+        };
+        menuButton.addEventListener('click',openPanel);
+        menuButton.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPanel();}});
+        menu.append(menuButton);
+    }
     observer.start();
     liveSyncInstance.attach();
     console.info('[Load Administrator] v0.6.0 Action Executor online. Approval-gated Tavern actions enabled.');
