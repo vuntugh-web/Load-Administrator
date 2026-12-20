@@ -196,6 +196,11 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 requireCapability('chats');
                 if(!cfg.allowDestructiveActions)throw new Error('Удаление чатов требует включения разрушительных автономных действий.');
                 return adminActions.executeDirect('deleteChat',{avatar_url:params.avatar,fileName:params.chatName});
+            case 'rename_character_card':
+                requireCapability('cards');
+                if(cfg.allowCardEdits===false)throw new Error('Автономное редактирование карточек отключено.');
+                if(String(params.avatar||'')===String(binding?.get?.()?.avatar||''))throw new Error('Load не будет переименовывать собственную привязанную карточку без отдельного механизма переноса привязки.');
+                return adminActions.executeDirect('renameCard',{avatar_url:params.avatar,newName:params.newName});
             case 'delete_character_card':
                 requireCapability('cards');
                 if(String(params.avatar||'')===String(binding?.get?.()?.avatar||''))throw new Error('Load не может удалить собственную привязанную карточку.');
