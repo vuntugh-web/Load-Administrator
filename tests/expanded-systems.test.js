@@ -11,7 +11,7 @@ test('scheduler rejects past tasks and can cancel future tasks',()=>{const s=mem
 test('scheduler delivers due task once and keeps completed status',()=>{
  const s=memory(),events=[];
  const q=createScheduler(s,{onDue:item=>events.push(item.id)});
- const task=q.schedule({at:Date.now()+1,title:'due'});
+ const task=q.schedule({at:Date.now()+60000,title:'due'});
  q.tick();
  assert.equal(q.list().find(x=>x.id===task.id).status,'pending');
  const stored=s.get().scheduledTasks.find(x=>x.id===task.id);
