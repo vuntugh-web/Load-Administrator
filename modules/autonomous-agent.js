@@ -113,7 +113,7 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
             status('idle','Load завершил оценку событий.');
             return {status:'completed',decision,results};
         }catch(error){
-            queue.unshift(...batch);status('error',String(error?.message||error));return {status:'error',error};
+            queue.unshift(...batch);lastDecisionAt=now();decisions.push(lastDecisionAt);status('error',String(error?.message||error));return {status:'error',error};
         }finally{busy=false;}
     }
     function start(){
