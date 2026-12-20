@@ -230,8 +230,9 @@ export function createTavernControl({context,storage,archiveDb,adminActions,worl
                 if(group.chat_id===chatId)group.chat_id=group.chats.at(-1)||null;
                 const saved=await fetch('/api/groups/edit',{method:'POST',headers:c.getRequestHeaders?.()||{'Content-Type':'application/json'},body:JSON.stringify(group),cache:'no-cache'});
                 if(!saved.ok)throw new Error('Групповой чат удалён, но не удалось сохранить обновлённый список чатов группы.');
+                await c.getCharacters?.();
                 const record=await archiveDb.all();const cached=record.find(x=>x.id==='group::'+groupId+'::'+chatId);if(cached)await archiveDb.delete(cached.id);
-                await c.eventSource?.emit?.(c.event_types?.GROUP_CHAT_DELETED,chatId);
+                if(c.event_types?.GROUP_CHAT_DELETED)await c.eventSource?.emit?.(c.event_types.GROUP_CHAT_DELETED,chatId);
                 return {message:'Групповой чат удалён. Локальная резервная копия сохранена.'};
             }
             case 'delete_character_card':
