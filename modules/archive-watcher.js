@@ -55,7 +55,7 @@ export function createArchiveWatcher({context,archiveDb,agent,storage,intervalMs
                         storage.addEvent(event);agent?.record?.('ARCHIVED_CHAT_UPDATED',summary);changed.push(event);
                     }else if(!old){
                         const summary='Обнаружен новый архив: '+character.name+' / '+fileName;
-                        storage.addEvent({type:'ARCHIVED_CHAT_DISCOVERED',timestamp:Date.now(),summary});
+                        storage.addEvent({type:'ARCHIVED_CHAT_DISCOVERED',timestamp:Date.now(),summary});agent?.record?.('ARCHIVED_CHAT_DISCOVERED',summary);
                     }
                 }catch(error){failed++;errors.push(character.name+'/'+fileName+': '+String(error?.message||error));}
             }
