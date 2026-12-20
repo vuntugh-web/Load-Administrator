@@ -1,6 +1,6 @@
 # Load Administrator — Autonomous Personality System
 
-**Version 4.0.0-alpha.1 · Phase 1: Core foundation**
+**Version 4.0.0-alpha.2 · Expanded systems preview**
 
 Load Administrator is a local-first SillyTavern extension for a bound Load character. It combines persistent local memory, Tavern-wide event observation, autonomous decisions and supported administrative actions. It uses the model currently selected in SillyTavern through the built-in quiet-generation path; there is no separate API key or endpoint.
 
@@ -14,14 +14,14 @@ The v4 roadmap is organized around three pillars:
 
 The intended personality is hybrid: usually composed, clever and ironic, with occasional possessive or jealous reactions rather than constant overt fixation. Presence is balanced; autonomy is high for permitted, reversible actions.
 
-## Included in Phase 1
+## Expanded systems in alpha.2\n\n- Added a relationship engine with per-character affinity, trust, jealousy, rivalry, notes and bounded emotional values.\n- Added a personality engine for evolving traits, habits and preferences with deduplication and bounded values.\n- Added a persistent scheduler for future initiatives and reminders; due tasks are recorded as local events while the Tavern page is open.\n- Added a versioned-change journal API with explicit rollback handlers; it does not apply arbitrary changes on its own.\n- Wired relationship profiles and personality state into the autonomous decision snapshot so the selected model can reason over them.\n- Added automated tests for relationship bounds, personality updates and scheduler lifecycle.\n\n## Included in Phase 1
 
 - Added a central action-policy catalog. Every autonomous action is checked against a known action, capability switch and relevant autonomy setting before execution.
 - Added bounded parameter cleaning and rejection of secret-bearing generic settings paths.
 - Added a local initiative planner with planned, in-progress, postponed, completed and cancelled states.
 - Integrated plan updates into autonomous model decisions.
 - Added a small SillyTavern adapter for resolving the current context and subscribing/unsubscribing from documented events.
-- Migrated local settings data to schema version 5 without discarding existing fields, memories, journal entries, backups or proposals.
+- Migrated local settings data to schema version 6 without discarding existing fields, memories, journal entries, backups or proposals.
 - Added structured identity, state, relationships and plans containers while preserving the existing v3 data.
 
 ## Existing functionality retained
