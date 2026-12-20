@@ -119,7 +119,7 @@ jQuery(async () => {
     // The autonomous supervisor listens to Tavern-wide events and uses the active ST model
     // through generateQuietPrompt. It is independent of which character is currently open.
     const tavernControl=createTavernControl({
-        context,storage,adminActions,world,reminders:reminderInstance,binding,
+        context,storage,archiveDb,adminActions,world,reminders:reminderInstance,binding,
         openOwnChat:()=>actionToolInstance?.openOwnChat(),getUserAvatars,setUserAvatar,capabilities
     });
     autonomousAgentInstance=createAutonomousAgent({
