@@ -33,7 +33,8 @@ let unregisterActionTool=null;
 let unmountCompanion=null;
 let autonomousAgentInstance=null;
 let archiveWatcherInstance=null;
-let observerInstance=null;\nlet schedulerInstance=null;
+let observerInstance=null;
+let schedulerInstance=null;
 try { localStorage.removeItem('load-administrator-api-v1'); } catch {}
 globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,type) {
     try {
@@ -138,7 +139,11 @@ jQuery(async () => {
             snapshot.loadCard=binding.get();
             snapshot.loadMemory=(storage.get().memories||[]).slice(0,40);
             snapshot.loadJournal=(storage.get().journal||[]).slice(0,20);
-            snapshot.loadMood=world.get?.()||{};\n            snapshot.relationshipProfiles=relationships.list().slice(0,80);\n            snapshot.relationshipHistory=relationships.history().slice(0,80);\n            snapshot.personality=personality.snapshot();\n            snapshot.scheduledTasks=schedulerInstance.list().filter(x=>x.status==='pending').slice(0,80);
+            snapshot.loadMood=world.get?.()||{};
+            snapshot.relationshipProfiles=relationships.list().slice(0,80);
+            snapshot.relationshipHistory=relationships.history().slice(0,80);
+            snapshot.personality=personality.snapshot();
+            snapshot.scheduledTasks=schedulerInstance.list().filter(x=>x.status==='pending').slice(0,80);
             return snapshot;
         },
         onStatus:state=>document.dispatchEvent(new CustomEvent('load-agent-status',{detail:state}))
