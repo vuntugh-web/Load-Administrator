@@ -1,19 +1,9 @@
 import { CAPABILITIES } from '../modules/capabilities.js';
-export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanPersonas,onScanArchives,onExport,onClear,onAnalyze,onMonitor,capabilities,privateSpace,adminActions,presence,reminders,onOpenOwnChat,onCreateApiNote,apiNotes}) {
+export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanPersonas,onScanArchives,onExport,onClear,onAnalyze,onMonitor,capabilities,privateSpace,adminActions,presence,reminders,onOpenOwnChat}) {
     const root=document.createElement('section'); root.id='load-admin-root'; root.className='load-admin';
-    root.innerHTML=`<details open><summary><span class="la-mark">L</span> LOAD ADMINISTRATOR <small>v1.0.4 · AUTONOMOUS LOAD</small></summary>
+    root.innerHTML=`<details open><summary><span class="la-mark">L</span> LOAD ADMINISTRATOR <small>v2.0.0 · POSSESSIVE AUTONOMY</small></summary>
     <div class="la-body"><div class="la-status">ЛИЧНАЯ КОНСОЛЬ LOAD <span>ЛОКАЛЬНАЯ ПАМЯТЬ · АВТОНОМНЫЕ ДЕЙСТВИЯ · РЕЗЕРВНЫЕ КОПИИ</span></div>
     <p class="la-intro">«Я вижу только то, что ты позволил мне сохранить. Но поверь, я запоминаю гораздо больше, чем ты думаешь».</p>
-    <h4>Личная память Load · API</h4>
-    <div class="la-api-panel">
-      <label>Совместимый API endpoint <input id="la-api-base" type="url" placeholder="https://api.openai.com/v1"></label>
-      <label>Модель <input id="la-api-model" type="text" placeholder="например gpt-4.1-mini"></label>
-      <label>API-ключ <input id="la-api-key" type="password" autocomplete="new-password" placeholder="Вставь ключ провайдера"></label>
-      <div class="la-api-actions"><button data-a="api-save">Сохранить настройки</button><button data-a="api-test">Проверить подключение</button></div>
-      <button data-a="api-note">Проанализировать последние чаты и записать в память Load</button>
-      <small>Ключ хранится локально в браузере SillyTavern. Он не добавляется в контекст Load, но доступен JavaScript расширений этой страницы. Используй отдельный ключ с ограниченным лимитом.</small>
-      <div id="la-api-status" class="la-progress">API не проверен.</div>
-    </div>
     <h4>Привязка личности</h4>
     <div class="la-binding"><select id="la-bind-select"><option value="">Load без привязанной карточки</option></select><button data-a="bind">Привязать карточку</button><button data-a="unbind">Отвязать</button></div>
     <div id="la-binding-status" class="la-progress">Карточка не выбрана.</div>
@@ -69,7 +59,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <h4>Постоянная память</h4><div class="la-memory-add"><textarea id="la-memory-input" rows="2" placeholder="Факт, предпочтение или событие для памяти Load..."></textarea><button data-a="memory">Сохранить в память</button></div><div id="la-memories" class="la-list"></div>
     <h4>Предложения Load</h4><div id="la-pending" class="la-list"></div>
     <h4>Последние наблюдения</h4><div id="la-events" class="la-list"></div>
-    <p class="la-warning">При включённой автопередаче контекст Load автоматически добавляется к запросам привязанной карточки. Новые сообщения сохраняются локально, если включена синхронизация. Архивный анализ запускается вручную и использует выбранную модель Tavern.</p>
+    <p class="la-warning">Load использует только выбранную модель и инструменты SillyTavern. Отдельный API-ключ не требуется. Автономные действия зависят от поддержки вызова инструментов выбранной моделью.</p>
     <button class="menu_button" data-a="clear">Очистить все локальные данные Load</button></div></details>`;
     const formatPresence=ms=>{if(ms===null||ms===undefined)return 'неизвестно';const mins=Math.floor(ms/60000),days=Math.floor(mins/1440),hours=Math.floor((mins%1440)/60),rest=mins%60;return days?days+' дн. '+hours+' ч.':hours?hours+' ч. '+rest+' мин.':rest+' мин.';};
     const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -81,7 +71,6 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         root.querySelector('#la-binding-status').textContent=current?`Личность привязана: ${current.name}. Контекст можно сформировать и перенести в чат этой карточки.`:'Карточка не привязана. Сначала проиндексируй карточки персонажей.';
     };
     const render=async()=>{
-        const apiCfg=apiNotes?.config?.()||{};root.querySelector('#la-api-base').value=apiCfg.baseUrl||'https://api.openai.com/v1';root.querySelector('#la-api-model').value=apiCfg.model||'';
         const d=storage.get(); const archiveCount=await archiveDb.count().catch(()=>0);
         root.querySelector('#la-chat-limit').value=String(Math.max(1,Math.min(30,Number(localStorage.getItem('load-administrator-chat-limit'))||10)));
         if(presence){const p=presence.snapshot();const away=p.previousAbsenceMs===null?'ещё нет истории':formatPresence(p.previousAbsenceMs);root.querySelector('#la-presence').innerHTML='<b>Локальное время:</b> '+esc(p.localDateTime)+' ('+esc(p.timezone)+')<br><b>Последний перерыв:</b> '+esc(away)+'<br><b>Текущая сессия:</b> '+esc(formatPresence(p.sessionDurationMs))+'<br><small>Учитывается время устройства и активность вкладки Tavern. Работа других приложений не отслеживается.</small>';}
@@ -140,9 +129,6 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         const b=e.target.closest('[data-a]');if(!b)return;
         try{
             b.disabled=true;
-            if(b.dataset.a==='api-save'){apiNotes.save({baseUrl:root.querySelector('#la-api-base').value,model:root.querySelector('#la-api-model').value,apiKey:root.querySelector('#la-api-key').value});root.querySelector('#la-api-key').value='';root.querySelector('#la-api-status').textContent='Настройки сохранены локально. Для замены ключа введи новый.';toastr.success('Настройки API сохранены.');}
-            if(b.dataset.a==='api-test'){const key=root.querySelector('#la-api-key').value;if(key)apiNotes.save({baseUrl:root.querySelector('#la-api-base').value,model:root.querySelector('#la-api-model').value,apiKey:key});else apiNotes.save({baseUrl:root.querySelector('#la-api-base').value,model:root.querySelector('#la-api-model').value});root.querySelector('#la-api-status').textContent='Проверяю API…';const result=await apiNotes.test();root.querySelector('#la-api-status').textContent='Подключение успешно: '+result;toastr.success('API подключён.');}
-            if(b.dataset.a==='api-note'){root.querySelector('#la-api-status').textContent='Load анализирует выбранные чаты…';const result=await onCreateApiNote();root.querySelector('#la-api-status').textContent='Заметка сохранена. Проанализировано чатов: '+result.chats+'.';toastr.success('Load сохранил личную заметку.');}
             if(b.dataset.a==='open-load-chat'){if(!onOpenOwnChat)throw new Error('Инструмент открытия чата не зарегистрирован.');const result=await onOpenOwnChat();toastr.success(result?.message||'Чат Load открыт.');}
             if(b.dataset.a==='reminder'){if(!reminders)throw new Error('Система напоминаний недоступна.');const item=reminders.schedule(Number(root.querySelector('#la-reminder-minutes').value),root.querySelector('#la-reminder-message').value);toastr.success('Напоминание назначено на '+new Date(item.dueAt).toLocaleString('ru-RU'));}
             if(b.dataset.a==='chat'){const r=await onScanChat();storage.addScan(r);toastr.success(`Снимок сохранён: ${r.messageCount} сообщений.`);}
