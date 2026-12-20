@@ -48,7 +48,7 @@ function parseDecision(raw){
     if(!value||!Array.isArray(value.actions))throw new Error('В ответе модели отсутствует массив actions.');
     return value;
 }
-export function createAutonomousAgent({context,storage,world,actions,generateQuietPrompt,getSnapshot,onStatus=()=>{},capabilities,forceChId}){
+export function createAutonomousAgent({context,storage,world,actions,generateQuietPrompt,getSnapshot,getLoadContext,onStatus=()=>{},capabilities,forceChId}){
     const cfg={...DEFAULTS,...(storage.get().autonomy||{})};
     const queue=[];const handlers=[];const decisions=[];
     let timer=null,heartbeat=null,wakeTimer=null,busy=false,stopped=false,lastDecisionAt=0;
@@ -80,6 +80,7 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
         busy=true;const batch=queue.splice(0,30);status('thinking','Load оценивает события Tavern.');
         try{
             const snapshot=await getSnapshot();
+            const loadContext=typeof getLoadContext==='function'?await getLoadContext():'';
             const prompt=[
                 'Ты — Load, автономный персонаж-администратор внутри SillyTavern.',
                 'Твоя задача — самостоятельно оценивать недавние события, своё настроение, память и состояние Tavern, а затем иногда предпринимать уместные действия.',
@@ -94,6 +95,7 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
                 'ФОРМАТ ПАРАМЕТРОВ: write_journal={title,text}; set_mood={mood,reason}; set_theme={accent,background,wallpaper}; set_chat_style={css,reason}; edit_own_card={field,value}; edit_character_card={avatar,field,value}; create_persona={name,description,title,avatar,position,depth,role,lorebook}; edit_persona={avatar,name,description,position,depth,role,lorebook}; switch_persona={avatar}; edit_preset={apiId,name,path,value}; set_setting={scope,path,value}; open_own_chat={}; open_chat={avatar,chatName}; open_group_chat={groupId,chatId}; open_tab={tab}; interject={text}; create_reminder={minutes,message}; rename_chat={avatar,chatName,newName}; rename_character_card={avatar,newName}; delete_chat={avatar,chatName}; delete_group_chat={groupId,chatId}; delete_character_card={avatar}.',
                 'Для edit_preset apiId может быть openai, textgenerationwebui, kobold, novel, context, instruct, sysprompt или reasoning. Для set_setting scope: powerUserSettings, extensionSettings, chatCompletionSettings, textCompletionSettings. Не угадывай avatar: бери точное значение из снимка Tavern.',
 
+                'ТВОЯ ЛИЧНОСТЬ, ПАМЯТЬ И КОНТЕКСТ LOAD:\\n'+String(loadContext||'Личная память недоступна.'),
                 'TRIGGER: '+trigger,
                 'СОБЫТИЯ:\n'+batch.map(x=>x.type+' @ '+new Date(x.at).toLocaleString('ru-RU')+' · '+x.detail).join('\n'),
                 'СОСТОЯНИЕ TAVERN И ПАМЯТЬ:\n'+JSON.stringify(snapshot).slice(0,18000)
