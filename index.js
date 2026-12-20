@@ -128,7 +128,7 @@ jQuery(async () => {
         getSnapshot:async()=>{
             const snapshot=tavernControl.snapshot();
             const archives=await archiveDb.all();
-            snapshot.recentArchivedChats=archives.slice(0,40).map(x=>({
+            snapshot.recentArchivedChats=archives.slice().sort((a,b)=>Number(b.lastMessageAt||b.indexedAt||0)-Number(a.lastMessageAt||a.indexedAt||0)).slice(0,40).map(x=>({
                 character:x.characterName,chat:x.fileName,messages:(x.messages||[]).slice(-6).map(m=>({
                     name:m.name,isUser:m.isUser,text:String(m.text||'').slice(0,500)
                 }))
