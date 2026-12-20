@@ -15,6 +15,7 @@ import { createPresenceTracker } from './modules/presence.js';
 import { createReminderManager } from './modules/reminders.js';
 import { registerLoadActionTool } from './modules/load-tools.js';
 import { mountLoadCompanion } from './modules/companion.js';
+import { createCompanionWorld } from './modules/companion-world.js';
 
 let liveSyncInstance=null;
 let unregisterLoadTool=null;
@@ -29,7 +30,8 @@ globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,ty
         const storage=initStorage();
         const archiveDb=createArchiveDb();
         const capabilities=createCapabilities(storage);
-        const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance,context);
+        const world=createCompanionWorld(storage,archiveDb);
+        const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance,context,world);
         const prefs=binding.getPreferences();
         if(!prefs.autoInject || !binding.isBoundCharacter(context)) return;
         if(!Array.isArray(chat) || chat.some(m=>m?.name==='LOAD_CONTEXT_INJECTION')) return;
@@ -57,11 +59,13 @@ jQuery(async () => {
     const memory=createMemoryManager(storage,archiveDb);
     const capabilities=createCapabilities(storage);
     presenceInstance=createPresenceTracker(storage);
+    const world=createCompanionWorld(storage,archiveDb);
+    world.markVisit(presenceInstance.snapshot());
     const privateSpace=createPrivateSpace(storage);
     const adminActions=createAdminActions({storage,privateSpace,capabilities,context,archiveDb});
-    const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance,context);
+    const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance,context,world);
     reminderInstance=createReminderManager({storage,context,capabilities,openOwnChat:()=>actionToolInstance?.openOwnChat()});
-    actionToolInstance=registerLoadActionTool({context,storage,archiveDb,capabilities,binding,adminActions,privateSpace,reminders:reminderInstance});
+    actionToolInstance=registerLoadActionTool({context,storage,archiveDb,capabilities,binding,adminActions,privateSpace,reminders:reminderInstance,world});
     unregisterActionTool=actionToolInstance?.unregister||null;
     const presenceSnapshot=presenceInstance.snapshot();
     if(capabilities.allows('reminders')&&binding.get()&&presenceSnapshot.previousAbsenceMs!==null)reminderInstance.onReturn(presenceSnapshot.previousAbsenceMs);
@@ -135,7 +139,7 @@ jQuery(async () => {
         },
         onScanCharacters:()=>scanCharacters(SillyTavern.getContext()),
         onScanPersonas:()=>scanPersonas(SillyTavern.getContext()),
-        onScanArchives:(progress,limit)=>scanAllArchives(SillyTavern.getContext(),archiveDb,progress,limit),
+        onScanArchives:async(progress,limit)=>{const result=await scanAllArchives(SillyTavern.getContext(),archiveDb,progress,limit);await world.syncRelations();return result;},
         onExport:async()=>storage.exportData(await archiveDb.all()),
         onClear:async()=>{storage.clear();await archiveDb.clear();reminderInstance?.clear();},
         onAnalyze:async()=>{if(!capabilities.allows('relationshipAnalysis'))throw new Error('Анализ отношений отключён.');if(!capabilities.allows('readLogs'))throw new Error('Чтение логов отключено.');return analyzeLocalArchive(SillyTavern.getContext(),binding,storage);},
@@ -143,7 +147,7 @@ jQuery(async () => {
     });
     const host=document.querySelector('#extensions_settings2');
     if(host)host.append(panel);
-    unmountCompanion=mountLoadCompanion({storage,onOpenChat:()=>actionToolInstance?.openOwnChat()});
+    unmountCompanion=mountLoadCompanion({storage,world,onOpenChat:()=>actionToolInstance?.openOwnChat()});
     const menu=document.querySelector('#extensionsMenu');
     if(menu && !document.querySelector('#load-admin-menu-button')) {
         const menuButton=document.createElement('div');
@@ -162,7 +166,7 @@ jQuery(async () => {
     }
     observer.start();
     liveSyncInstance.attach();
-    console.info('[Load Administrator] v0.8.0 Autonomous action tools and local presence tracking online.');
+    console.info('[Load Administrator] v1.0 Personal World, emotional memory and draggable companion online.');
 });
 
 export function onDisable() {
