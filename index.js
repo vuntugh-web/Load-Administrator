@@ -119,6 +119,7 @@ jQuery(async () => {
         context,storage,world,actions:tavernControl,generateQuietPrompt,
         capabilities,
         forceChId:()=>{const bound=binding.get();return (SillyTavern.getContext().characters||[]).findIndex(x=>x?.avatar===bound?.avatar);},
+        getLoadContext:()=>binding.buildContext(9000),
         getSnapshot:async()=>{
             const snapshot=tavernControl.snapshot();
             const archives=await archiveDb.all();
