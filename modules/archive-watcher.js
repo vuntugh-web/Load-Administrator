@@ -47,8 +47,10 @@ export function createArchiveWatcher({context,archiveDb,agent,storage,capabiliti
             }
             groupCandidates.sort((a,b)=>Number(known.get(a.id)?.indexedAt||0)-Number(known.get(b.id)?.indexedAt||0));
             const cap=Math.max(1,Math.min(100,maxFetchPerScan));
-            const selected=candidates.slice(0,cap);
+            const charQuota=Math.max(1,Math.ceil(cap*0.7));
+            const selected=candidates.slice(0,charQuota);
             selected.push(...groupCandidates.slice(0,Math.max(0,cap-selected.length)));
+            if(selected.length<cap)selected.push(...candidates.slice(charQuota,charQuota+(cap-selected.length)));
             let updated=0,failed=0;const changed=[];
             for(const entry of selected){
                 const isGroup=entry.kind==='group';
