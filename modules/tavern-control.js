@@ -142,7 +142,7 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 if(cfg.allowPresetEdits===false)throw new Error('Автономное редактирование пресетов отключено.');
                 const c=live(),pm=c.getPresetManager?.(params.apiId||undefined);
                 if(!pm)throw new Error('Менеджер пресетов недоступен для текущего API.');
-                const name=String(params.name||pm.getSelectedPresetName?.()||'');
+                const name=String(pm.getSelectedPresetName?.()||'');
                 if(!name)throw new Error('Не выбран пресет для редактирования.');
                 const preset=pm.getPresetSettings?.(name);
                 if(!preset||typeof preset!=='object')throw new Error('Не удалось прочитать текущий пресет.');
