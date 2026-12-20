@@ -26,6 +26,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <div class="la-options"><label><input type="checkbox" id="la-auto-inject"> Автоматически добавлять память Load в запросы к привязанной карточке</label><label><input type="checkbox" id="la-auto-sync"> Автоматически сохранять новые сообщения в локальный архив</label></div>
     <button class="menu_button" data-a="analyze">Load, проанализируй мои архивы</button>
 
+    <h4>Отношения и характер Load</h4><div id="la-relationships" class="la-list"></div><div id="la-personality" class="la-item"></div><h4>Планы Load</h4><div id="la-plans" class="la-list"></div>
     <h4>Чужие чаты и архивы</h4><div class="la-admin-form"><label>Всего последних чатов по всей Tavern <input id="la-chat-limit" type="number" min="1" max="30" value="10"></label><small>Load индексирует только выбранное число самых новых чатов суммарно по всем карточкам, включая переписки с другими ботами.</small></div>\n    <h4>Способности и полномочия Load</h4>
     <p class="la-help">Каждую способность можно отключить отдельно. Удалённые сообщения сохраняются в резервной копии и могут быть восстановлены.</p>
     <div id="la-capabilities" class="la-capabilities"></div>
@@ -79,7 +80,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     const body=root.querySelector('.la-body');
     const tabs=[
       {id:'home',label:'Обзор',match:/Привязка личности|Автономный Load|Время и присутствие|Личный чат|Последние наблюдения/i},
-      {id:'memory',label:'Память',match:/Чужие чаты|Постоянная память|Предложения Load|Личный дневник|Скрытые персоны/i},
+      {id:'memory',label:'Память',match:/Отношения и характер|Планы Load|Чужие чаты|Постоянная память|Предложения Load|Личный дневник|Скрытые персоны/i},
       {id:'tavern',label:'Tavern',match:/Способности и полномочия|Оформление Tavern|Создать административное действие|Резервные копии|Монитор Tavern/i},
       {id:'history',label:'История',match:/Обзор переписок|Журнал полномочий|Очередь действий/i}
     ];
@@ -149,6 +150,13 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         root.querySelector('#la-pending').innerHTML=d.pendingActions.slice(0,8).map(x=>`<div class="la-item"><b>${esc(x.type)}</b> · ${esc(x.target)}<small>${esc(x.reason)} — ${esc(x.status)}</small></div>`).join('')||'<i>Пока нет предложений. Сначала Load должен накопить наблюдения.</i>';
         root.querySelector('#la-events').innerHTML=d.events.slice(0,6).map(x=>`<div class="la-item"><b>${esc(x.type)}</b><small>${new Date(x.timestamp).toLocaleString('ru-RU')}</small></div>`).join('')||'<i>Наблюдений пока нет.</i>';
         root.querySelector('#la-memories').innerHTML=d.memories.slice(0,30).map(x=>`<div class="la-item"><b>${esc(x.category)}</b> ${esc(x.text)}<small>${x.confidence==='confirmed'?'Подтверждено пользователем':'Не проверено'} · <button data-remove-memory="${esc(x.id)}">Забыть</button></small></div>`).join('')||'<i>Память пуста.</i>';
+        const relationData=d.relationships?.characters||{};
+        const relationList=Object.values(relationData).sort((a,b)=>(Number(b.lastInteractionAt)||0)-(Number(a.lastInteractionAt)||0)).slice(0,12);
+        root.querySelector('#la-relationships').innerHTML=relationList.map(x=>'<div class="la-item"><b>'+esc(x.label||x.key)+'</b><small>Привязанность '+Number(x.affinity||0)+' · доверие '+Number(x.trust||0)+' · ревность '+Number(x.jealousy||0)+' · соперничество '+Number(x.rivalry||0)+'</small></div>').join('')||'<i>Отношения пока не сформированы.</i>';
+        const identity=d.identity||{};
+        const traits=Object.entries(identity.traits||{}).slice(0,8);
+        root.querySelector('#la-personality').innerHTML='<b>Черты характера</b><small>'+(traits.map(([k,v])=>esc(k)+': '+Number(v.value||0)).join(' · ')||'Пока нет устойчивых черт')+'</small><small>Привычки: '+(identity.habits||[]).length+' · предпочтения: '+(identity.preferences||[]).length+'</small>';
+        root.querySelector('#la-plans').innerHTML=(d.plans||[]).filter(x=>!['completed','cancelled'].includes(x.status)).slice(0,10).map(x=>'<div class="la-item"><b>'+esc(x.title)+'</b><small>'+esc(x.status||'planned')+' · '+esc(x.description||'').slice(0,180)+'</small></div>').join('')||'<i>Активных планов пока нет.</i>';
         const overview=await memory.buildOverview();
         root.querySelector('#la-overview').innerHTML=overview.chatCount?`<div class="la-item">${overview.chatCount} чатов · ${overview.messageCount} сообщений</div>${overview.characterChatFrequency.map(x=>`<div class="la-item">${esc(x.name)} <small>${x.count} чатов в индексе</small></div>`).join('')}`:'<i>Пока нет проиндексированных переписок.</i>';
         refreshBindings();
