@@ -24,5 +24,6 @@ export function createPresenceTracker(storage){
  const heartbeat=setInterval(()=>{if(document.visibilityState==='visible')save();},HEARTBEAT_MS);
  function snapshot(){const s=readState(),stamp=Date.now();return {localDateTime:new Date(stamp).toLocaleString('ru-RU'),isoTime:new Date(stamp).toISOString(),timezone:timezone(),utcOffsetMinutes:new Date().getTimezoneOffset(),visitStartedAt:s.visitStartedAt||now,sessionDurationMs:Math.max(0,stamp-(s.visitStartedAt||now)),previousLastSeenAt:s.previousLastSeenAt||null,previousAbsenceMs:s.previousAbsenceMs??null,lastSeenAt:s.lastSeenAt||stamp,sessionCount:s.sessionCount||1,hiddenSinceAt:s.hiddenSinceAt||null,lastForegroundGapMs:s.lastForegroundGapMs??null};}
  function destroy(){clearInterval(heartbeat);document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('pagehide',save);save();}
- return {snapshot,destroy};
+ function resetHistory(){const s=readState();s.previousLastSeenAt=null;s.previousAbsenceMs=null;s.lastSeenAt=Date.now();s.visitStartedAt=Date.now();s.sessionCount=1;s.hiddenSinceAt=null;writeState(s);return snapshot();}
+ return {snapshot,destroy,resetHistory};
 }
