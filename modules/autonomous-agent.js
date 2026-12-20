@@ -53,7 +53,7 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
     const queue=[];const handlers=[];const decisions=[];
     let timer=null,heartbeat=null,wakeTimer=null,busy=false,stopped=false,lastDecisionAt=0;
     const now=()=>Date.now();
-    function updateConfig(next){Object.assign(cfg,next);storage.setAutonomy?.(cfg);return {...cfg};}
+    function updateConfig(next){Object.assign(cfg,next);storage.setAutonomy?.(cfg);if(wakeTimer){clearInterval(wakeTimer);wakeTimer=setInterval(()=>{if(cfg.proactivePresence&&document.visibilityState==='visible')record('AUTONOMOUS_IDLE_TICK','Периодическая возможность проявить инициативу без нового сообщения пользователя.');},Math.max(180000,Number(cfg.idleWakeIntervalMs)||900000));}return {...cfg};}
     function status(state,detail=''){onStatus({state,detail,queued:queue.length,lastDecisionAt});}
     function record(type,data){
         if(stopped||!cfg.enabled||capabilities&&!capabilities.allows('autonomousControl'))return;
