@@ -16,7 +16,9 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
   async function backupChat(avatar,fileName,isGroup=false) {
     const result=await post('/api/chats/export',{file:fileName.endsWith('.jsonl')?fileName:fileName+'.jsonl',avatar_url:avatar,is_group:isGroup,format:'jsonl',exportfilename:'load-backup.jsonl'});
     if(typeof result?.result!=='string') throw new Error('Не удалось получить резервную копию чата.');
-    storage.addBackup({kind:'chat',target:fileName,avatar_url:avatar,content:result.result,contentType:'application/x-ndjson'});
+    const id=crypto.randomUUID();
+    await archiveDb.putBackup({id,kind:'chat',target:fileName,avatar_url:avatar,content:result.result,contentType:'application/x-ndjson',createdAt:Date.now()});
+    storage.addBackup({kind:'chat',target:fileName,avatar_url:avatar,contentType:'application/x-ndjson',encoding:'indexeddb',indexedBackupId:id});
     return result.result;
   }
   async function backupCard(avatar) {
