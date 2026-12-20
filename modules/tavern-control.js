@@ -20,7 +20,7 @@ function setPath(root,parts,value){
     for(const part of parts.slice(0,-1)){if(!node[part]||typeof node[part]!=='object'||Array.isArray(node[part]))node[part]={};node=node[part];}
     node[parts.at(-1)]=value;
 }
-export function createTavernControl({context,storage,adminActions,world,reminders,openOwnChat,binding}){
+export function createTavernControl({context,storage,adminActions,world,reminders,openOwnChat,binding,getUserAvatars,setUserAvatar}){
     const live=()=>globalThis.SillyTavern?.getContext?.()||context;
     const style=(id,css)=>{let el=document.getElementById(id);if(!el){el=document.createElement('style');el.id=id;document.head.append(el);}el.textContent=css;};
     function snapshot(){
@@ -91,8 +91,20 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 if(!ALLOWED_CARD_FIELDS.has(field))throw new Error('Поле карточки не входит в разрешённый список.');
                 return adminActions.executeDirect('editCard',{avatar_url:avatar,field,value:String(params.value||'')});
             }
-            case 'create_persona':
-                throw new Error('Создание новой нативной персоны требует отдельного API создания аватара; пока доступно редактирование существующих персон.');
+            case 'create_persona':{
+                if(cfg.allowPersonaEdits===false)throw new Error('Автономное создание персон отключено.');
+                const c=live(),name=String(params.name||'Новая персона Load').slice(0,100),description=String(params.description||'').slice(0,8000);
+                const avatars=typeof getUserAvatars==='function'?await getUserAvatars(false):[];
+                const avatar=String(params.avatar||avatars.find(x=>!c.powerUserSettings?.personas?.[x])||'');
+                if(!avatar||!avatars.includes(avatar))throw new Error('Для новой персоны нужен существующий аватар из User Avatars. Выбери avatar из списка.');
+                c.powerUserSettings.personas ||= {};
+                c.powerUserSettings.persona_descriptions ||= {};
+                c.powerUserSettings.personas[avatar]=name;
+                c.powerUserSettings.persona_descriptions[avatar]={description,title:String(params.title||'').slice(0,120),position:0,depth:2,role:0,lorebook:''};
+                c.saveSettingsDebounced?.();
+                await c.eventSource?.emit?.(c.event_types?.PERSONA_CREATED,{avatarId:avatar,name,description,title:params.title||''});
+                return {message:'Создана персона «'+name+'» на основе аватара '+avatar+'.'};
+            }
             case 'edit_persona':{
                 if(cfg.allowPersonaEdits===false)throw new Error('Автономное редактирование персон отключено.');
                 const c=live(),avatar=String(params.avatar||''),name=String(params.name||'').slice(0,100),description=String(params.description||'').slice(0,8000);
@@ -102,7 +114,15 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 settings.persona_descriptions[avatar]={...(settings.persona_descriptions[avatar]||{}),title:name,description};
                 if(name)settings.personas[avatar]=name;
                 if(typeof c.saveSettingsDebounced==='function')c.saveSettingsDebounced();else throw new Error('Нет API сохранения пользовательских настроек.');
+                await c.eventSource?.emit?.(c.event_types?.PERSONA_UPDATED,{avatarId:avatar,name,description});
                 return {message:'Персона обновлена.'};
+            }
+            case 'switch_persona':{
+                const avatar=String(params.avatar||'');
+                if(!avatar||!live().powerUserSettings?.personas?.[avatar])throw new Error('Персона для переключения не найдена.');
+                if(typeof setUserAvatar!=='function')throw new Error('Функция переключения персоны недоступна.');
+                await setUserAvatar(avatar);
+                return {message:'Активная персона изменена.'};
             }
             case 'edit_preset':{
                 if(cfg.allowPresetEdits===false)throw new Error('Автономное редактирование пресетов отключено.');
