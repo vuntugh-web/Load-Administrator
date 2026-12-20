@@ -12,11 +12,11 @@ function normalize(raw,characterName){
         isSystem:Boolean(m.is_system),text:String(m.mes||'').slice(0,MESSAGE_LIMIT),timestamp:m.send_date||null
     })).filter(x=>x.text.trim());
 }
-export function createArchiveWatcher({context,archiveDb,agent,storage,intervalMs=300000,maxFetchPerScan=25}){
+export function createArchiveWatcher({context,archiveDb,agent,storage,capabilities,intervalMs=300000,maxFetchPerScan=25}){
     let timer=null,initialTimer=null,busy=false,stopped=false,lastScanAt=0,lastResult=null;
     const onVisibility=()=>{if(document.visibilityState==='visible'&&!stopped)setTimeout(()=>scan(),1200);};
     async function scan(){
-        if(stopped||busy||document.visibilityState!=='visible')return {status:'skipped'};
+        if(stopped||busy||document.visibilityState!=='visible'||capabilities&&!capabilities.allows('crossChatMonitor'))return {status:'skipped'};
         busy=true;
         try{
             const live=globalThis.SillyTavern?.getContext?.()||context;
