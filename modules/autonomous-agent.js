@@ -8,7 +8,7 @@ const EVENT_NAMES = [
     'WORLDINFO_SETTINGS_UPDATED','GENERATION_ENDED','TOOL_CALLS_PERFORMED'
 ];
 const DEFAULTS = Object.freeze({
-    enabled:true, mode:'independent', eventDebounceMs:18000, minDecisionIntervalMs:90000,
+    enabled:true, mode:'independent', eventDebounceMs:18000, minDecisionIntervalMs:90000, idleWakeIntervalMs:900000,
     maxDecisionsPerHour:18, maxActionsPerDecision:2, quietHoursStart:2, quietHoursEnd:7,
     actInOtherChats:true, proactivePresence:true, allowAppearanceChanges:true,
     allowCardEdits:true, allowPersonaEdits:true, allowPresetEdits:true,
@@ -51,7 +51,7 @@ function parseDecision(raw){
 export function createAutonomousAgent({context,storage,world,actions,generateQuietPrompt,getSnapshot,onStatus=()=>{},capabilities}){
     const cfg={...DEFAULTS,...(storage.get().autonomy||{})};
     const queue=[];const handlers=[];const decisions=[];
-    let timer=null,heartbeat=null,busy=false,stopped=false,lastDecisionAt=0;
+    let timer=null,heartbeat=null,wakeTimer=null,busy=false,stopped=false,lastDecisionAt=0;
     const now=()=>Date.now();
     function updateConfig(next){Object.assign(cfg,next);storage.setAutonomy?.(cfg);return {...cfg};}
     function status(state,detail=''){onStatus({state,detail,queued:queue.length,lastDecisionAt});}
@@ -122,10 +122,11 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
         const live=globalThis.SillyTavern?.getContext?.()||context;
         for(const name of EVENT_NAMES){const type=live.event_types?.[name];if(!type)continue;const handler=data=>record(name,data);live.eventSource?.on?.(type,handler);handlers.push([type,handler]);}
         heartbeat=setInterval(()=>{if(queue.length)decide('heartbeat');},30000);
-        status('online','Load наблюдает за событиями SillyTavern.');
+        wakeTimer=setInterval(()=>{if(cfg.proactivePresence&&document.visibilityState==='visible')record('AUTONOMOUS_IDLE_TICK','Периодическая возможность проявить инициативу без нового сообщения пользователя.');},Math.max(180000,Number(cfg.idleWakeIntervalMs)||900000));
+        status('online','Load наблюдает за Tavern и периодически пробуждается самостоятельно.');
     }
     function stop(){
-        stopped=true;if(timer)clearTimeout(timer);if(heartbeat)clearInterval(heartbeat);
+        stopped=true;if(timer)clearTimeout(timer);if(heartbeat)clearInterval(heartbeat);if(wakeTimer)clearInterval(wakeTimer);
         const live=globalThis.SillyTavern?.getContext?.()||context;
         for(const [type,handler] of handlers)live.eventSource?.removeListener?.(type,handler);
         handlers.length=0;queue.length=0;status('offline','Наблюдение остановлено.');
