@@ -14,7 +14,7 @@ The v4 roadmap is organized around three pillars:
 
 The intended personality is hybrid: usually composed, clever and ironic, with occasional possessive or jealous reactions rather than constant overt fixation. Presence is balanced; autonomy is high for permitted, reversible actions.
 
-## Expanded systems in alpha.3
+## Expanded systems in alpha.4
 
 - Reworked the administrator dashboard into four compact tabs: Overview, Memory, Tavern and History.
 - Reduced padding, typography and control density; mobile layout now uses compact stacked controls.
@@ -52,7 +52,7 @@ A passing JavaScript syntax or unit-test run does not replace testing inside the
 
 ## Installation
 
-For now, use the stable `main` branch for normal use. To test v4 alpha, install/update from the branch `v4/phase-1-core-refactor` using SillyTavern's Git extension updater, then refresh Tavern. Bind the Load card before enabling autonomous decisions.
+For now, use the stable `main` branch for normal use. To test v4 alpha.4, install/update from the branch `v4/full-system-expansion` using SillyTavern's Git extension updater, then refresh Tavern. Bind the Load card before enabling autonomous decisions.
 
 Repository: https://github.com/vuntugh-web/Load-Administrator
 
