@@ -50,9 +50,7 @@ globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,ty
         const note={
             name:'LOAD_CONTEXT_INJECTION',
             is_user:false,
-            mes:'[LOAD — ЛИЧНЫЙ КОНТЕКСТ И АДМИНИСТРАТИВНАЯ ПАМЯТЬ]
-'+prompt+'
-[КОНЕЦ КОНТЕКСТА LOAD]'
+            mes:'[LOAD — ЛИЧНЫЙ КОНТЕКСТ И АДМИНИСТРАТИВНАЯ ПАМЯТЬ]\n'+prompt+'\n[КОНЕЦ КОНТЕКСТА LOAD]'
         };
         const copy=structuredClone(chat);
         chat.splice(0,chat.length,...copy);
