@@ -30,6 +30,7 @@ let unregisterActionTool=null;
 let unmountCompanion=null;
 let autonomousAgentInstance=null;
 let archiveWatcherInstance=null;
+let observerInstance=null;
 try { localStorage.removeItem('load-administrator-api-v1'); } catch {}
 globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,type) {
     try {
@@ -57,6 +58,9 @@ globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,ty
 
 jQuery(async () => {
     const context=SillyTavern.getContext();
+    liveSyncInstance?.detach();autonomousAgentInstance?.stop();archiveWatcherInstance?.stop();observerInstance?.stop();
+    reminderInstance?.destroy();presenceInstance?.destroy();unregisterLoadTool?.();unregisterActionTool?.();unmountCompanion?.();
+    liveSyncInstance=null;autonomousAgentInstance=null;archiveWatcherInstance=null;observerInstance=null;reminderInstance=null;presenceInstance=null;actionToolInstance=null;unregisterLoadTool=null;unregisterActionTool=null;unmountCompanion=null;
     // Reinitialization must rebuild the agent core, not return early because an old panel exists.
     document.querySelector('#load-admin-root')?.remove();
     document.querySelector('#load-admin-menu-button')?.remove();
@@ -103,7 +107,7 @@ jQuery(async () => {
     const presenceSnapshot=presenceInstance.snapshot();
     if(capabilities.allows('reminders')&&binding.get()&&presenceSnapshot.previousAbsenceMs!==null)reminderInstance.onReturn(presenceSnapshot.previousAbsenceMs);
     restoreLoadTheme();
-    const observer=createObserver(context,storage,capabilities);
+    observerInstance=createObserver(context,storage,capabilities);
     liveSyncInstance=createLiveSync(storage,archiveDb,binding);
     // The autonomous supervisor listens to Tavern-wide events and uses the active ST model
     // through generateQuietPrompt. It is independent of which character is currently open.
@@ -225,13 +229,15 @@ jQuery(async () => {
         menuButton.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPanel();}});
         menu.append(menuButton);
     }
-    observer.start();
+    observerInstance.start();
     liveSyncInstance.attach();
     console.info('[Load Administrator] v3 autonomous supervisor, Tavern-wide event observer and companion online.');
 });
 
 export function onDisable() {
     liveSyncInstance?.detach();
+    observerInstance?.stop();
+    observerInstance=null;
     autonomousAgentInstance?.stop();
     archiveWatcherInstance?.stop();
     archiveWatcherInstance=null;
