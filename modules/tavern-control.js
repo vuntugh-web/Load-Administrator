@@ -220,7 +220,9 @@ export function createTavernControl({context,storage,archiveDb,adminActions,worl
                 if(!group||!Array.isArray(group.chats)||!group.chats.includes(chatId))throw new Error('Групповой чат не найден.');
                 if(String(c.groupId||'')===groupId&&String(c.chatId||'')===chatId)throw new Error('Сначала переключись на другой чат. Нельзя удалять открытый групповой чат.');
                 const raw=await postJson(c,'/api/chats/group/get',{id:chatId});
-                storage.addBackup?.({kind:'group-chat',target:group.name+'/'+chatId,content:JSON.stringify(raw),contentType:'application/json'});
+                const backupId=crypto.randomUUID();
+                await archiveDb.putBackup({id:backupId,kind:'group-chat',target:group.name+'/'+chatId,content:JSON.stringify(raw),contentType:'application/json',createdAt:Date.now()});
+                storage.addBackup?.({kind:'group-chat',target:group.name+'/'+chatId,contentType:'application/json',encoding:'indexeddb',indexedBackupId:backupId});
                 const response=await fetch('/api/chats/group/delete',{method:'POST',headers:c.getRequestHeaders?.()||{'Content-Type':'application/json'},body:JSON.stringify({id:chatId}),cache:'no-cache'});
                 if(!response.ok)throw new Error('SillyTavern не смог удалить групповой чат ('+response.status+').');
                 group.chats.splice(group.chats.indexOf(chatId),1);
