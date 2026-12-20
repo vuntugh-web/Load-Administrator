@@ -75,7 +75,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <h4>Предложения Load</h4><div id="la-pending" class="la-list"></div>
     <h4>Последние наблюдения</h4><div id="la-events" class="la-list"></div>
     <p class="la-warning">Load использует только выбранную модель и инструменты SillyTavern. Отдельный API-ключ не требуется. Автономные действия зависят от поддержки вызова инструментов выбранной моделью.</p>
-    <button class="menu_button" data-a="clear">Очистить все локальные данные Load</button></div></details>`;
+    <button class="menu_button" data-a="clear">Очистить память, архивы и личную историю Load</button></div></details>`;
     // Compact, tabbed layout: keep existing controls and handlers, but avoid one endless panel.
     const body=root.querySelector('.la-body');
     const tabs=[
