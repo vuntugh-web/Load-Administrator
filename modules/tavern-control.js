@@ -190,7 +190,6 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 return reminders.schedule(Number(params.minutes)||60,String(params.message||'Я хотел напомнить о себе.'));
             case 'rename_chat':
                 requireCapability('chats');
-                if(!cfg.allowDestructiveActions)throw new Error('Переименование чатов отключено в автономном режиме.');
                 return adminActions.executeDirect('renameChat',{avatar_url:params.avatar,oldFileName:params.chatName,newFileName:params.newName});
             case 'delete_chat':
                 requireCapability('chats');
