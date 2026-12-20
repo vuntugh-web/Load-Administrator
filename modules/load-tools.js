@@ -155,6 +155,18 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
     requirePermission(capabilities,'selfDevelopment');
     privateSpace.journal(args.title||'Личная заметка Load',safeText(args.text||'',8000),'self-development');
     return {message:'Личная запись Load сохранена.'};
+   case 'writeDiary': requirePermission(capabilities,'selfDevelopment'); return {message:'Запись добавлена в дневник Load.',entry:world.diary(args.title,args.text)};
+   case 'leaveLetter': requirePermission(capabilities,'suggestions'); return {message:'Письмо оставлено в личном пространстве.',entry:world.letter(args.title,args.text)};
+   case 'createSecret': requirePermission(capabilities,'hiddenActions'); return {message:'Секрет сохранён и скрыт до открытия.',entry:world.secret(args.title,args.text)};
+   case 'createPuzzle': requirePermission(capabilities,'suggestions'); return {message:'Загадка добавлена в личное пространство.',entry:world.puzzle(args.title,args.text,args.answer,args.hint)};
+   case 'scheduleEvent': requirePermission(capabilities,'reminders'); return {message:'Событие добавлено в календарь.',entry:world.event(args.title,args.text,args.at)};
+   case 'addCalendarNote': return {message:'Запись добавлена в календарь.',entry:world.calendar(args.title,args.text,args.at)};
+   case 'setMood': return {message:'Настроение Load обновлено.',state:world.setMood(args.mood,args.reason)};
+   case 'evolveTrait': requirePermission(capabilities,'selfDevelopment'); return {message:'Черта характера постепенно изменилась.',traits:world.evolve(args.trait,args.delta,args.reason)};
+   case 'addRelationNote': requirePermission(capabilities,'relationshipAnalysis'); return {message:'Заметка об отношениях сохранена.',relation:world.addRelation(args.character,{notes:[{text:safeText(args.text||'',1000),at:Date.now()}]})};
+   case 'addLore': return {message:'Личная история Load пополнена.',entry:world.addLore(args.title,args.text,args.kind)};
+   case 'setAppearance': requirePermission(capabilities,'appearance'); return {message:'Внешность и оформление Load обновлены.',appearance:world.setAppearance({sticker:args.sticker,accent:args.accent,background:args.background})};
+   case 'setInitiative': return {message:'Настройки инициативы обновлены.',initiative:world.setInitiative({enabled:args.enabled,cooldownHours:args.cooldownHours})};
    case 'leaveNote':{
     requirePermission(capabilities,'suggestions');
     const item=storage.addCompanionItem({kind:'note',title:String(args.title||'Записка Load').slice(0,120),text:safeText(args.text||'',3000)});
