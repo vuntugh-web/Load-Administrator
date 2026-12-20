@@ -184,8 +184,9 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 };
                 const selector=tabs[String(params.tab||'')];
                 if(!selector)throw new Error('Неизвестная вкладка Tavern.');
-                const target=document.querySelector(selector);
-                if(!target)throw new Error('Вкладка недоступна в текущей версии SillyTavern: '+params.tab);
+                const candidate=document.querySelector(selector);
+                if(!candidate)throw new Error('Вкладка недоступна в текущей версии SillyTavern: '+params.tab);
+                const target=candidate.matches('.drawer-toggle,.inline-drawer-toggle')?candidate:(candidate.querySelector('.drawer-toggle,.inline-drawer-toggle')||candidate.closest('.drawer')?.querySelector('.drawer-toggle')||candidate);
                 target.click();
                 return {message:'Load открыл раздел Tavern: '+params.tab};
             }
