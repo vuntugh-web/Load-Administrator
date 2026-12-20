@@ -21,7 +21,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
       <label>Максимум решений в час <input id="la-agent-hour-limit" type="number" min="1" max="60" value="18"></label>
       <button data-a="agent-wake">Разбудить Load и обработать накопленные события</button>
     </div>
-    <h4>Время и присутствие</h4><div id="la-presence" class="la-item">Собираю данные о посещениях Tavern…</div><button class="menu_button" data-a="open-load-chat">Открыть личный чат Load</button><div class="la-admin-form"><label>Напомнить о себе через (минуты) <input id="la-reminder-minutes" type="number" min="1" max="10080" value="240"></label><input id="la-reminder-message" value="Я хотел напомнить о себе." maxlength="500"><button data-a="reminder">Поставить напоминание</button></div>
+    <h4>Время и присутствие</h4><div id="la-presence" class="la-item">Собираю данные о посещениях Tavern…</div><button class="menu_button" data-a="open-load-chat">Открыть личный чат Load</button><div class="la-admin-form"><label>Напомнить о себе через (минуты) <input id="la-reminder-minutes" type="number" min="1" max="10080" value="240"></label><input id="la-reminder-message" value="Я хотел напомнить о себе." maxlength="500"><button data-a="reminder">Поставить напоминание</button></div><div id="la-reminders" class="la-list"></div>
     <button class="menu_button" data-a="prompt">Сформировать контекст и скопировать вручную</button>
     <div class="la-options"><label><input type="checkbox" id="la-auto-inject"> Автоматически добавлять память Load в запросы к привязанной карточке</label><label><input type="checkbox" id="la-auto-sync"> Автоматически сохранять новые сообщения в локальный архив</label></div>
     <button class="menu_button" data-a="analyze">Load, проанализируй мои архивы</button>
@@ -79,7 +79,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     // Compact, tabbed layout: keep existing controls and handlers, but avoid one endless panel.
     const body=root.querySelector('.la-body');
     const tabs=[
-      {id:'home',label:'Обзор',match:/Привязка личности|Автономный Load|Время и присутствие|Личный чат|Последние наблюдения/i},
+      {id:'home',label:'Обзор',match:/Привязка личности|Автономный Load|Время и присутствие|Личный чат|Последние наблюдения|Напомнить/i},
       {id:'memory',label:'Память',match:/Отношения и характер|Планы Load|Календарь Load|Чужие чаты|Постоянная память|Предложения Load|Личный дневник|Скрытые персоны/i},
       {id:'tavern',label:'Tavern',match:/Способности и полномочия|Оформление Tavern|Создать административное действие|Резервные копии|Монитор Tavern/i},
       {id:'history',label:'История',match:/Обзор переписок|Журнал полномочий|Очередь действий/i}
@@ -158,6 +158,8 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         root.querySelector('#la-personality').innerHTML='<b>Черты характера</b><small>'+(traits.map(([k,v])=>esc(k)+': '+Number(v.value||0)).join(' · ')||'Пока нет устойчивых черт')+'</small><small>Привычки: '+(identity.habits||[]).length+' · предпочтения: '+(identity.preferences||[]).length+'</small>';
         root.querySelector('#la-plans').innerHTML=(d.plans||[]).filter(x=>!['completed','cancelled'].includes(x.status)).slice(0,10).map(x=>'<div class="la-item"><b>'+esc(x.title)+'</b><small>'+esc(x.status||'planned')+' · '+esc(x.description||'').slice(0,180)+'</small></div>').join('')||'<i>Активных планов пока нет.</i>';
         const scheduleInput=root.querySelector('#la-schedule-at');if(scheduleInput){const offset=new Date().getTimezoneOffset()*60000;scheduleInput.min=new Date(Date.now()-offset).toISOString().slice(0,16);}
+        const activeReminders=(reminders?.list?.()||[]).filter(x=>!x.firedAt).sort((a,b)=>a.dueAt-b.dueAt).slice(0,12);
+        root.querySelector('#la-reminders').innerHTML=activeReminders.map(x=>'<div class="la-item"><b>'+esc(x.message)+'</b><small>'+new Date(x.dueAt).toLocaleString('ru-RU')+' · <button data-reminder-cancel="'+esc(x.id)+'">Отменить</button></small></div>').join('')||'<i>Активных напоминаний нет.</i>';
         const scheduled=(scheduler?.list?.()||[]).filter(x=>x.status==='pending').sort((a,b)=>a.at-b.at).slice(0,20);
         root.querySelector('#la-scheduled-tasks').innerHTML=scheduled.map(x=>'<div class="la-item"><b>'+esc(x.title)+'</b><small>'+new Date(x.at).toLocaleString('ru-RU')+' · <button data-scheduled-cancel="'+esc(x.id)+'">Отменить</button></small></div>').join('')||'<i>Запланированных событий пока нет.</i>';
         const overview=await memory.buildOverview();
@@ -182,6 +184,8 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     });
     root.addEventListener('click',async e=>{
 
+        const reminderCancel=e.target.closest('[data-reminder-cancel]');
+        if(reminderCancel){reminders?.cancel(reminderCancel.dataset.reminderCancel);await render();return;}
         const scheduledCancel=e.target.closest('[data-scheduled-cancel]');
         if(scheduledCancel){scheduler?.cancel(scheduledCancel.dataset.scheduledCancel);await render();return;}
         const backupRestore=e.target.closest('[data-backup-restore]');
