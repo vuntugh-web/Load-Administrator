@@ -19,9 +19,9 @@ Load Administrator is a local-first SillyTavern UI extension that gives a bound 
 - Quiet hours, cooldowns, and a per-hour decision limit prevent constant activity.
 
 ### Direct Tavern controls
-- Edit Load's own bound card and other indexed character cards.
+- Edit Load's own bound card and other character cards in the live Tavern inventory.
 - Create a persona using an existing User Avatar, edit existing personas, and switch the active persona.
-- Edit the currently selected preset or a named preset manager's settings through SillyTavern's PresetManager API.
+- Edit the currently selected preset for a supported API manager through SillyTavern's PresetManager API.
 - Change supported power-user, extension, chat-completion, and text-completion settings, excluding secret/token/credential fields.
 - Apply local theme and chat-style overlays.
 - Open Load's chat, open another character's chat, and open supported Tavern panels.
@@ -30,12 +30,12 @@ Load Administrator is a local-first SillyTavern UI extension that gives a bound 
 
 ## Autonomy controls
 
-Default mode is independent for reversible actions. Destructive actions (renaming/deleting chats or cards) remain disabled until explicitly enabled in the dashboard. Load cannot modify API keys, passwords, tokens, authorization credentials, or secrets through the generic settings adapter.
+Default mode is independent for reversible actions. Deletion of chats and cards remains disabled until explicitly enabled in the dashboard. Reversible renaming and edits are available when their individual capability switches are enabled. Load cannot modify API keys, passwords, tokens, authorization credentials, or secrets through the generic settings adapter.
 
 ## Technical boundaries
 
 - The extension runs in the browser context of SillyTavern. It cannot control other phone apps, read files outside Tavern, access device credentials, or act while the Tavern page is closed.
-- The archive watcher checks every character's chat listing, but fetches changed archives in batches of up to 30 per scan. If many chats change at once, remaining archives are processed in later scans.
+- The archive watcher checks every character's chat listing and rotates through group-chat archives, fetching up to 30 records per scan. If many chats change at once, remaining archives are processed in later scans.
 - The watcher pauses while the browser tab is hidden. Background timers can also be throttled by the browser or mobile operating system.
 - Model-driven decisions require the selected SillyTavern provider/model to support the quiet-generation path. If that API is unavailable or fails, events remain local and the extension reports the failure.
 - Settings and preset structures differ between SillyTavern versions and API types. Only paths exposed by the current context or PresetManager can be changed. Unsupported controls return an error instead of pretending the change succeeded.
