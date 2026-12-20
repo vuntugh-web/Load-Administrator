@@ -32,15 +32,6 @@ globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,ty
         const archiveDb=createArchiveDb();
         const capabilities=createCapabilities(storage);
         const world=createCompanionWorld(storage,archiveDb);
-    document.addEventListener('load-admin-companion-mood',event=>{
-        const mood=String(event.detail?.mood||'');
-        try{world.setMood(mood,'Выбрано пользователем в Load Companion.');}
-        catch(error){console.warn('[Load Administrator] Companion mood sync:',error);}
-    });
-    document.addEventListener('load-admin-companion-letter',event=>{
-        const text=String(event.detail?.text||'').trim();
-        if(text)storage.addCompanionItem({kind:'letter',title:'Письмо из Load Companion',text:text.slice(0,3000)});
-    });
         const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance,context,world);
         const prefs=binding.getPreferences();
         if(!prefs.autoInject || !binding.isBoundCharacter(context)) return;
@@ -82,19 +73,26 @@ jQuery(async () => {
     const storage=initStorage();
     const archiveDb=createArchiveDb();
     const memory=createMemoryManager(storage,archiveDb);
-    const apiNotes=createApiNotes(storage,archiveDb);
+    const apiNotes=createApiNotes(storage,archiveDb,world);
     const capabilities=createCapabilities(storage);
     presenceInstance=createPresenceTracker(storage);
     const world=createCompanionWorld(storage,archiveDb);
-    document.addEventListener('load-admin-companion-mood',event=>{
-        const mood=String(event.detail?.mood||'');
-        try{world.setMood(mood,'Выбрано пользователем в Load Companion.');}
-        catch(error){console.warn('[Load Administrator] Companion mood sync:',error);}
-    });
-    document.addEventListener('load-admin-companion-letter',event=>{
-        const text=String(event.detail?.text||'').trim();
-        if(text)storage.addCompanionItem({kind:'letter',title:'Письмо из Load Companion',text:text.slice(0,3000)});
-    });
+    if(!globalThis.loadAdminCompanionBridgeInstalled){
+        globalThis.loadAdminCompanionBridgeInstalled=true;
+        document.addEventListener('load-admin-companion-mood',event=>{
+            const mood=String(event.detail?.mood||'');
+            try{world.setMood(mood,'Выбрано пользователем в Load Companion.');}
+            catch(error){console.warn('[Load Administrator] Companion mood sync:',error);}
+        });
+        document.addEventListener('load-admin-companion-letter',event=>{
+            const text=String(event.detail?.text||'').trim();
+            if(text)world.letter('Письмо из Companion',text.slice(0,3000));
+        });
+        document.addEventListener('load-admin-companion-choice',event=>{
+            const text=String(event.detail?.text||'').trim();
+            if(text)world.diary('Ответ пользователя на предложение',text.slice(0,1000));
+        });
+    }
     world.markVisit(presenceInstance.snapshot());
     // Mount the companion immediately, before dashboard construction or any async work.
     // The floating Load button must remain available even if the admin dashboard fails.
@@ -208,20 +206,10 @@ jQuery(async () => {
         menuButton.addEventListener('click',openPanel);
         menuButton.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPanel();}});
         menu.append(menuButton);
-        const companionButton=document.createElement('div');
-        companionButton.id='load-companion-menu-button';
-        companionButton.className='list-group-item flex-container flexGap5 interactable';
-        companionButton.tabIndex=0;
-        companionButton.setAttribute('role','button');
-        companionButton.innerHTML='<i class="fa-solid fa-face-smile"></i><span>Показать / скрыть чиби Load</span>';
-        const toggleCompanion=()=>document.dispatchEvent(new CustomEvent('load-admin-companion-control',{detail:{action:'toggle'}}));
-        companionButton.addEventListener('click',toggleCompanion);
-        companionButton.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleCompanion();}});
-        menu.append(companionButton);
     }
     observer.start();
     liveSyncInstance.attach();
-    console.info('[Load Administrator] v1.0 Personal World, emotional memory and draggable companion online.');
+    console.info('[Load Administrator] v1.2 Unified Load world, admin tools and companion online.');
 });
 
 export function onDisable() {

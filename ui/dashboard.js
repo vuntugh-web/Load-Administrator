@@ -4,13 +4,13 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     root.innerHTML=`<details open><summary><span class="la-mark">L</span> LOAD ADMINISTRATOR <small>v1.0.4 · AUTONOMOUS LOAD</small></summary>
     <div class="la-body"><div class="la-status">ЛИЧНАЯ КОНСОЛЬ LOAD <span>ЛОКАЛЬНАЯ ПАМЯТЬ · АВТОНОМНЫЕ ДЕЙСТВИЯ · РЕЗЕРВНЫЕ КОПИИ</span></div>
     <p class="la-intro">«Я вижу только то, что ты позволил мне сохранить. Но поверь, я запоминаю гораздо больше, чем ты думаешь».</p>
-    <h4>Подключение личного API Load</h4>
+    <h4>Личная память Load · API</h4>
     <div class="la-api-panel">
       <label>Совместимый API endpoint <input id="la-api-base" type="url" placeholder="https://api.openai.com/v1"></label>
       <label>Модель <input id="la-api-model" type="text" placeholder="например gpt-4.1-mini"></label>
       <label>API-ключ <input id="la-api-key" type="password" autocomplete="new-password" placeholder="Вставь ключ провайдера"></label>
       <div class="la-api-actions"><button data-a="api-save">Сохранить настройки</button><button data-a="api-test">Проверить подключение</button></div>
-      <button data-a="api-note">Создать заметки по последним проиндексированным чатам</button>
+      <button data-a="api-note">Проанализировать последние чаты и записать в память Load</button>
       <small>Ключ хранится локально в браузере SillyTavern. Он не добавляется в контекст Load, но доступен JavaScript расширений этой страницы. Используй отдельный ключ с ограниченным лимитом.</small>
       <div id="la-api-status" class="la-progress">API не проверен.</div>
     </div>
