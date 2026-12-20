@@ -144,7 +144,7 @@ jQuery(async () => {
         onStatus:state=>document.dispatchEvent(new CustomEvent('load-agent-status',{detail:state}))
     });
     autonomousAgentInstance.start();
-    archiveWatcherInstance=createArchiveWatcher({context,archiveDb,agent:autonomousAgentInstance,storage,intervalMs:300000,chatLimit:30});
+    archiveWatcherInstance=createArchiveWatcher({context,archiveDb,agent:autonomousAgentInstance,storage,intervalMs:300000,maxFetchPerScan:30});
     archiveWatcherInstance.start();
 
     if(typeof context.registerFunctionTool==='function') {
