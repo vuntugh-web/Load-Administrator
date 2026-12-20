@@ -147,7 +147,7 @@ jQuery(async () => {
     });
     const host=document.querySelector('#extensions_settings2');
     if(host)host.append(panel);
-    unmountCompanion=mountLoadCompanion({storage,world,onOpenChat:()=>actionToolInstance?.openOwnChat()});
+    unmountCompanion=mountLoadCompanion({storage,world,onOpenChat:()=>actionToolInstance?.openOwnChat()});\n    world.syncRelations().catch(error=>console.warn('[Load] Relation graph sync failed:',error));
     const menu=document.querySelector('#extensionsMenu');
     if(menu && !document.querySelector('#load-admin-menu-button')) {
         const menuButton=document.createElement('div');
