@@ -108,6 +108,7 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 const avatars=typeof getUserAvatars==='function'?await getUserAvatars(false):[];
                 const avatar=String(params.avatar||avatars.find(x=>!c.powerUserSettings?.personas?.[x])||'');
                 if(!avatar||!avatars.includes(avatar))throw new Error('Для новой персоны нужен существующий аватар из User Avatars. Выбери avatar из списка.');
+                if(c.powerUserSettings?.personas?.[avatar])throw new Error('Этот аватар уже привязан к существующей персоне. Выбери свободный аватар, чтобы не перезаписать её.');
                 c.powerUserSettings.personas ||= {};
                 c.powerUserSettings.persona_descriptions ||= {};
                 c.powerUserSettings.personas[avatar]=name;
