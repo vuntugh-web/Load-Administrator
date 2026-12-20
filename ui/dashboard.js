@@ -72,6 +72,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     };
     const render=async()=>{
         const d=storage.get(); const archiveCount=await archiveDb.count().catch(()=>0);
+        root.querySelector('#la-chat-limit').value=String(Math.max(1,Math.min(30,Number(localStorage.getItem('load-administrator-chat-limit'))||5)));
         if(presence){const p=presence.snapshot();const away=p.previousAbsenceMs===null?'ещё нет истории':formatPresence(p.previousAbsenceMs);root.querySelector('#la-presence').innerHTML='<b>Локальное время:</b> '+esc(p.localDateTime)+' ('+esc(p.timezone)+')<br><b>Последний перерыв:</b> '+esc(away)+'<br><b>Текущая сессия:</b> '+esc(formatPresence(p.sessionDurationMs))+'<br><small>Учитывается время устройства и активность вкладки Tavern. Работа других приложений не отслеживается.</small>';}
         root.querySelector('#la-auto-inject').checked=binding.getPreferences().autoInject;
         root.querySelector('#la-auto-sync').checked=binding.getPreferences().autoSync;
@@ -107,6 +108,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         if(e.target.dataset.capability){capabilities.set(e.target.dataset.capability,e.target.checked);render();return;}
         if(e.target.id==='la-auto-inject')binding.setPreferences({autoInject:e.target.checked});
         if(e.target.id==='la-auto-sync')binding.setPreferences({autoSync:e.target.checked});
+        if(e.target.id==='la-chat-limit')localStorage.setItem('load-administrator-chat-limit',String(Math.max(1,Math.min(30,Number(e.target.value)||5))));
     });
     root.addEventListener('click',async e=>{
 
