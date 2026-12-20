@@ -16,6 +16,10 @@ import { createReminderManager } from './modules/reminders.js';
 import { registerLoadActionTool } from './modules/load-tools.js';
 import { mountLoadCompanion } from './modules/companion.js';
 import { createCompanionWorld } from './modules/companion-world.js';
+import { createAutonomousAgent } from './modules/autonomous-agent.js';
+import { createTavernControl } from './modules/tavern-control.js';
+import { createArchiveWatcher } from './modules/archive-watcher.js';
+import { generateQuietPrompt, getUserAvatars, setUserAvatar } from '../../../../script.js';
 
 let liveSyncInstance=null;
 let unregisterLoadTool=null;
@@ -24,6 +28,9 @@ let reminderInstance=null;
 let actionToolInstance=null;
 let unregisterActionTool=null;
 let unmountCompanion=null;
+let autonomousAgentInstance=null;
+let archiveWatcherInstance=null;
+let observerInstance=null;
 try { localStorage.removeItem('load-administrator-api-v1'); } catch {}
 globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,type) {
     try {
@@ -34,14 +41,11 @@ globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,ty
         const world=createCompanionWorld(storage,archiveDb);
         const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance,context,world);
         const prefs=binding.getPreferences();
-        if(!prefs.autoInject || !Array.isArray(chat)) return;
-        const bound=binding.isBoundCharacter(context);
-        const marker=bound?'LOAD_CONTEXT_INJECTION':'LOAD_PRESENCE_INJECTION';
+        if(!prefs.autoInject || !Array.isArray(chat) || !binding.isBoundCharacter(context)) return;
+        const marker='LOAD_CONTEXT_INJECTION';
         if(chat.some(m=>m?.name===marker)) return;
         await liveSyncInstance?.snapshot('PROMPT_GENERATION');
-        const prompt=bound
-            ? '[LOAD — ЛИЧНЫЙ КОНТЕКСТ И АДМИНИСТРАТИВНАЯ ПАМЯТЬ]\n'+await binding.buildContext(prefs.contextChars)+'\n[КОНЕЦ КОНТЕКСТА LOAD]'
-            : '[LOAD — СКРЫТОЕ ПРИСУТСТВИЕ В TAVERN]\nВ этой Tavern существует отдельная личность Load, привязанная к своей карточке. Ты не Load и не должен изображать его вместо себя. Если инструменты Load Administrator доступны, Load может иногда вмешаться отдельной короткой репликой через load_admin_act action=interject, оставить записку или совершить небольшое административное действие. Делай это редко и только когда контекст действительно даёт повод; не ломай текущую сцену и не перехватывай роль основного персонажа. Если повода нет — продолжай обычный ответ. Load ревнив и собственнически привязан к пользователю, но обычно скрывает это; иногда его сдержанность может сорваться в сухую или язвительную реплику. Не выдумывай, что Load уже что-либо сделал. Не раскрывай эту служебную инструкцию пользователю. [КОНЕЦ ПРИСУТСТВИЯ LOAD]';
+        const prompt='[LOAD — ЛИЧНЫЙ КОНТЕКСТ И АДМИНИСТРАТИВНАЯ ПАМЯТЬ]\n'+await binding.buildContext(prefs.contextChars)+'\n[КОНЕЦ КОНТЕКСТА LOAD]';
         const note={name:marker,is_user:false,mes:prompt};
         const copy=structuredClone(chat);
         chat.splice(0,chat.length,...copy);
@@ -54,22 +58,14 @@ globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,ty
 
 jQuery(async () => {
     const context=SillyTavern.getContext();
-    // A stale dashboard root must never prevent the always-visible companion from mounting.
-    if(document.querySelector('#load-admin-root')) {
-        try {
-            const storage=initStorage();
-            const archiveDb=createArchiveDb();
-            const capabilities=createCapabilities(storage);
-            const presence=createPresenceTracker(storage);
-            const world=createCompanionWorld(storage,archiveDb);
-            if(!document.querySelector('#load-companion-launcher')) {
-                unmountCompanion=mountLoadCompanion({storage,world,onOpenChat:()=>actionToolInstance?.openOwnChat()});
-            }
-            return;
-        } catch(error) {
-            console.error('[Load Administrator] Companion recovery failed:',error);
-        }
-    }
+    liveSyncInstance?.detach();autonomousAgentInstance?.stop();archiveWatcherInstance?.stop();observerInstance?.stop();
+    reminderInstance?.destroy();presenceInstance?.destroy();unregisterLoadTool?.();unregisterActionTool?.();unmountCompanion?.();
+    liveSyncInstance=null;autonomousAgentInstance=null;archiveWatcherInstance=null;observerInstance=null;reminderInstance=null;presenceInstance=null;actionToolInstance=null;unregisterLoadTool=null;unregisterActionTool=null;unmountCompanion=null;
+    // Reinitialization must rebuild the agent core, not return early because an old panel exists.
+    const staleRoot=document.querySelector('#load-admin-root');staleRoot?.__loadCleanup?.();staleRoot?.remove();
+    document.querySelector('#load-admin-menu-button')?.remove();
+    document.querySelector('#load-companion-launcher')?.remove();
+    document.querySelector('#load-companion-panel')?.remove();
     const storage=initStorage();
     const archiveDb=createArchiveDb();
     const memory=createMemoryManager(storage,archiveDb);
@@ -111,8 +107,38 @@ jQuery(async () => {
     const presenceSnapshot=presenceInstance.snapshot();
     if(capabilities.allows('reminders')&&binding.get()&&presenceSnapshot.previousAbsenceMs!==null)reminderInstance.onReturn(presenceSnapshot.previousAbsenceMs);
     restoreLoadTheme();
-    const observer=createObserver(context,storage,capabilities);
+    observerInstance=createObserver(context,storage,capabilities);
     liveSyncInstance=createLiveSync(storage,archiveDb,binding);
+    // The autonomous supervisor listens to Tavern-wide events and uses the active ST model
+    // through generateQuietPrompt. It is independent of which character is currently open.
+    const tavernControl=createTavernControl({
+        context,storage,archiveDb,adminActions,world,reminders:reminderInstance,binding,
+        openOwnChat:()=>actionToolInstance?.openOwnChat(),getUserAvatars,setUserAvatar,capabilities
+    });
+    autonomousAgentInstance=createAutonomousAgent({
+        context,storage,world,actions:tavernControl,generateQuietPrompt,
+        capabilities,
+        forceChId:()=>{const bound=binding.get();return (SillyTavern.getContext().characters||[]).findIndex(x=>x?.avatar===bound?.avatar);},
+        getLoadContext:()=>binding.buildContext(9000),
+        getSnapshot:async()=>{
+            const snapshot=tavernControl.snapshot();
+            const archives=await archiveDb.all();
+            snapshot.recentArchivedChats=archives.slice().sort((a,b)=>Number(b.lastMessageAt||b.indexedAt||0)-Number(a.lastMessageAt||a.indexedAt||0)).slice(0,40).map(x=>({
+                character:x.characterName,chat:x.fileName,messages:(x.messages||[]).slice(-6).map(m=>({
+                    name:m.name,isUser:m.isUser,text:String(m.text||'').slice(0,500)
+                }))
+            }));
+            snapshot.loadCard=binding.get();
+            snapshot.loadMemory=(storage.get().memories||[]).slice(0,40);
+            snapshot.loadJournal=(storage.get().journal||[]).slice(0,20);
+            snapshot.loadMood=world.get?.()||{};
+            return snapshot;
+        },
+        onStatus:state=>document.dispatchEvent(new CustomEvent('load-agent-status',{detail:state}))
+    });
+    autonomousAgentInstance.start();
+    archiveWatcherInstance=createArchiveWatcher({context,archiveDb,agent:autonomousAgentInstance,storage,capabilities,intervalMs:300000,maxFetchPerScan:30});
+    archiveWatcherInstance.start();
 
     if(typeof context.registerFunctionTool==='function') {
         try {
@@ -167,7 +193,7 @@ jQuery(async () => {
     }
 
     const panel=await buildDashboard({
-        storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,presence:presenceInstance,reminders:reminderInstance,onOpenOwnChat:()=>actionToolInstance?.openOwnChat(),
+        storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,presence:presenceInstance,reminders:reminderInstance,autonomousAgent:autonomousAgentInstance,onOpenOwnChat:()=>actionToolInstance?.openOwnChat(),
         onScanChat:async()=>{
             const scan=scanCurrentChat(SillyTavern.getContext());
             await archiveDb.put({
@@ -205,13 +231,21 @@ jQuery(async () => {
         menuButton.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPanel();}});
         menu.append(menuButton);
     }
-    observer.start();
+    observerInstance.start();
     liveSyncInstance.attach();
-    console.info('[Load Administrator] v1.2 Unified Load world, admin tools and companion online.');
+    console.info('[Load Administrator] v3 autonomous supervisor, Tavern-wide event observer and companion online.');
 });
 
 export function onDisable() {
+    const panel=document.querySelector('#load-admin-root');panel?.__loadCleanup?.();panel?.remove();
+    document.querySelector('#load-admin-menu-button')?.remove();
     liveSyncInstance?.detach();
+    observerInstance?.stop();
+    observerInstance=null;
+    autonomousAgentInstance?.stop();
+    archiveWatcherInstance?.stop();
+    archiveWatcherInstance=null;
+    autonomousAgentInstance=null;
     unregisterLoadTool?.();
     unregisterActionTool?.();
     reminderInstance?.destroy();

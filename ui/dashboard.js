@@ -1,12 +1,26 @@
 import { CAPABILITIES } from '../modules/capabilities.js';
-export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanPersonas,onScanArchives,onExport,onClear,onAnalyze,onMonitor,capabilities,privateSpace,adminActions,presence,reminders,onOpenOwnChat}) {
+export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanPersonas,onScanArchives,onExport,onClear,onAnalyze,onMonitor,capabilities,privateSpace,adminActions,presence,reminders,onOpenOwnChat,autonomousAgent}) {
     const root=document.createElement('section'); root.id='load-admin-root'; root.className='load-admin';
-    root.innerHTML=`<details open><summary><span class="la-mark">L</span> LOAD ADMINISTRATOR <small>v2.0.0 · POSSESSIVE AUTONOMY</small></summary>
+    root.innerHTML=`<details open><summary><span class="la-mark">L</span> LOAD ADMINISTRATOR <small>v3.0.0 · AUTONOMOUS AGENT CORE</small></summary>
     <div class="la-body"><div class="la-status">ЛИЧНАЯ КОНСОЛЬ LOAD <span>ЛОКАЛЬНАЯ ПАМЯТЬ · АВТОНОМНЫЕ ДЕЙСТВИЯ · РЕЗЕРВНЫЕ КОПИИ</span></div>
     <p class="la-intro">«Я вижу только то, что ты позволил мне сохранить. Но поверь, я запоминаю гораздо больше, чем ты думаешь».</p>
     <h4>Привязка личности</h4>
     <div class="la-binding"><select id="la-bind-select"><option value="">Load без привязанной карточки</option></select><button data-a="bind">Привязать карточку</button><button data-a="unbind">Отвязать</button></div>
     <div id="la-binding-status" class="la-progress">Карточка не выбрана.</div>
+    <h4>Автономный Load · ядро наблюдения</h4>
+    <div id="la-agent-status" class="la-item">Инициализация автономного ядра…</div>
+    <div class="la-options">
+      <label><input type="checkbox" id="la-agent-enabled"> Load самостоятельно анализирует события Tavern</label>
+      <label><input type="checkbox" id="la-agent-destructive"> Разрешить самостоятельное удаление чатов и карточек (с резервной копией)</label>
+      <label><input type="checkbox" id="la-agent-other-chats"> Разрешить редкие вмешательства в чужие чаты</label>
+      <label><input type="checkbox" id="la-agent-appearance"> Разрешить самостоятельное изменение оформления</label>
+    </div>
+    <div class="la-admin-form">
+      <label>Минимальный интервал решений (сек.) <input id="la-agent-interval" type="number" min="15" max="3600" value="90"></label>
+      <label>Самостоятельное пробуждение (мин.) <input id="la-agent-wake-interval" type="number" min="3" max="180" value="15"></label>
+      <label>Максимум решений в час <input id="la-agent-hour-limit" type="number" min="1" max="60" value="18"></label>
+      <button data-a="agent-wake">Разбудить Load и обработать накопленные события</button>
+    </div>
     <h4>Время и присутствие</h4><div id="la-presence" class="la-item">Собираю данные о посещениях Tavern…</div><button class="menu_button" data-a="open-load-chat">Открыть личный чат Load</button><div class="la-admin-form"><label>Напомнить о себе через (минуты) <input id="la-reminder-minutes" type="number" min="1" max="10080" value="240"></label><input id="la-reminder-message" value="Я хотел напомнить о себе." maxlength="500"><button data-a="reminder">Поставить напоминание</button></div>
     <button class="menu_button" data-a="prompt">Сформировать контекст и скопировать вручную</button>
     <div class="la-options"><label><input type="checkbox" id="la-auto-inject"> Автоматически добавлять память Load в запросы к привязанной карточке</label><label><input type="checkbox" id="la-auto-sync"> Автоматически сохранять новые сообщения в локальный архив</label></div>
@@ -74,6 +88,17 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         const d=storage.get(); const archiveCount=await archiveDb.count().catch(()=>0);
         root.querySelector('#la-chat-limit').value=String(Math.max(1,Math.min(30,Number(localStorage.getItem('load-administrator-chat-limit'))||10)));
         if(presence){const p=presence.snapshot();const away=p.previousAbsenceMs===null?'ещё нет истории':formatPresence(p.previousAbsenceMs);root.querySelector('#la-presence').innerHTML='<b>Локальное время:</b> '+esc(p.localDateTime)+' ('+esc(p.timezone)+')<br><b>Последний перерыв:</b> '+esc(away)+'<br><b>Текущая сессия:</b> '+esc(formatPresence(p.sessionDurationMs))+'<br><small>Учитывается время устройства и активность вкладки Tavern. Работа других приложений не отслеживается.</small>';}
+        if(autonomousAgent){
+            const cfg=autonomousAgent.getConfig(),st=autonomousAgent.getStatus();
+            root.querySelector('#la-agent-enabled').checked=cfg.enabled!==false;
+            root.querySelector('#la-agent-destructive').checked=cfg.allowDestructiveActions===true;
+            root.querySelector('#la-agent-other-chats').checked=cfg.actInOtherChats!==false;
+            root.querySelector('#la-agent-appearance').checked=cfg.allowAppearanceChanges!==false;
+            root.querySelector('#la-agent-interval').value=String(Math.round((cfg.minDecisionIntervalMs||90000)/1000));
+            root.querySelector('#la-agent-hour-limit').value=String(cfg.maxDecisionsPerHour||18);
+            root.querySelector('#la-agent-wake-interval').value=String(Math.round((cfg.idleWakeIntervalMs||900000)/60000));
+            root.querySelector('#la-agent-status').innerHTML='<b>Состояние:</b> '+esc(st.online?'наблюдает':'остановлен')+' · <b>Очередь:</b> '+st.queued+' · <b>Событий:</b> '+st.events+'<br><small>Последнее решение: '+esc(st.lastDecisionAt?new Date(st.lastDecisionAt).toLocaleString('ru-RU'):'ещё не принималось')+'</small>';
+        }
         root.querySelector('#la-auto-inject').checked=binding.getPreferences().autoInject;
         root.querySelector('#la-auto-sync').checked=binding.getPreferences().autoSync;
         root.querySelector('#la-stats').innerHTML=`<div><b>${archiveCount}</b><span>Чатов в индексе</span></div><div><b>${d.characters.length}</b><span>Карточек</span></div><div><b>${(d.personas||[]).length}</b><span>Персон</span></div><div><b>${d.events.length}</b><span>Событий</span></div><div><b>${d.memories.length}</b><span>Записей в памяти</span></div>`;
@@ -93,7 +118,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
             const detailText=JSON.stringify(x.details||{}).slice(0,500);
             return '<div class="la-item"><b>' + esc(x.type) + '</b> · ' + esc(x.target) + '<small>' + esc(x.reason) + ' · ' + esc(x.status) + '<br>Параметры: ' + esc(detailText) + ' ' + esc(outcome) + controls + '</small></div>';
         }).join('') || '<i>Очередь пуста.</i>';
-        root.querySelector('#la-backups').innerHTML=(d.backups||[]).slice(0,12).map(x=>'<div class="la-item"><b>'+esc(x.kind==='chat'?'Чат':x.kind==='message'?'Сообщение':'Карточка')+'</b> · '+esc(x.target)+' <small>'+new Date(x.createdAt).toLocaleString('ru-RU')+' · <button data-backup-download="'+esc(x.id)+'">Скачать копию</button> '+(x.kind==='message'?'<button data-backup-restore="'+esc(x.id)+'">Восстановить сообщение</button>':'')+'</small></div>').join('')||'<i>Резервных копий пока нет.</i>';
+        root.querySelector('#la-backups').innerHTML=(d.backups||[]).slice(0,12).map(x=>'<div class="la-item"><b>'+esc(x.kind==='chat'?'Чат':x.kind==='group-chat'?'Групповой чат':x.kind==='message'?'Сообщение':x.kind==='persona'?'Персона':x.kind==='preset'?'Пресет':x.kind==='settings'?'Настройки':'Карточка')+'</b> · '+esc(x.target)+' <small>'+new Date(x.createdAt).toLocaleString('ru-RU')+' · <button data-backup-download="'+esc(x.id)+'">Скачать копию</button> '+(x.kind==='message'?'<button data-backup-restore="'+esc(x.id)+'">Восстановить сообщение</button>':'')+'</small></div>').join('')||'<i>Резервных копий пока нет.</i>';
         root.querySelector('#la-audit').innerHTML = (d.auditLog || []).slice(0,8).map(function(x) {
             return '<div class="la-item">' + esc(x.type) + '<small>' + new Date(x.at || Date.now()).toLocaleString('ru-RU') + '</small></div>';
         }).join('') || '<i>Действий пока нет.</i>';
@@ -104,10 +129,20 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         root.querySelector('#la-overview').innerHTML=overview.chatCount?`<div class="la-item">${overview.chatCount} чатов · ${overview.messageCount} сообщений</div>${overview.characterChatFrequency.map(x=>`<div class="la-item">${esc(x.name)} <small>${x.count} чатов в индексе</small></div>`).join('')}`:'<i>Пока нет проиндексированных переписок.</i>';
         refreshBindings();
     };
+    const agentStatusHandler=e=>{const el=root.querySelector('#la-agent-status');if(!el)return;const d=e.detail||{};el.innerHTML='<b>'+esc(d.state||'')+'</b> · '+esc(d.detail||'')+'<br><small>В очереди: '+Number(d.queued||0)+'</small>';};
+    document.addEventListener('load-agent-status',agentStatusHandler);
+    root.__loadCleanup=()=>document.removeEventListener('load-agent-status',agentStatusHandler);
     root.addEventListener('change',e=>{
         if(e.target.dataset.capability){capabilities.set(e.target.dataset.capability,e.target.checked);render();return;}
         if(e.target.id==='la-auto-inject')binding.setPreferences({autoInject:e.target.checked});
         if(e.target.id==='la-auto-sync')binding.setPreferences({autoSync:e.target.checked});
+        if(e.target.id==='la-agent-enabled')autonomousAgent?.updateConfig({enabled:e.target.checked});
+        if(e.target.id==='la-agent-destructive')autonomousAgent?.updateConfig({allowDestructiveActions:e.target.checked});
+        if(e.target.id==='la-agent-other-chats')autonomousAgent?.updateConfig({actInOtherChats:e.target.checked});
+        if(e.target.id==='la-agent-appearance')autonomousAgent?.updateConfig({allowAppearanceChanges:e.target.checked});
+        if(e.target.id==='la-agent-interval')autonomousAgent?.updateConfig({minDecisionIntervalMs:Math.max(15000,Math.min(3600000,Number(e.target.value)||90)*1000)});
+        if(e.target.id==='la-agent-hour-limit')autonomousAgent?.updateConfig({maxDecisionsPerHour:Math.max(1,Math.min(60,Number(e.target.value)||18))});
+        if(e.target.id==='la-agent-wake-interval')autonomousAgent?.updateConfig({idleWakeIntervalMs:Math.max(3,Math.min(180,Number(e.target.value)||15))*60000});
         if(e.target.id==='la-chat-limit')localStorage.setItem('load-administrator-chat-limit',String(Math.max(1,Math.min(30,Number(e.target.value)||5))));
     });
     root.addEventListener('click',async e=>{
@@ -130,6 +165,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         try{
             b.disabled=true;
             if(b.dataset.a==='open-load-chat'){if(!onOpenOwnChat)throw new Error('Инструмент открытия чата не зарегистрирован.');const result=await onOpenOwnChat();toastr.success(result?.message||'Чат Load открыт.');}
+            if(b.dataset.a==='agent-wake'){if(!autonomousAgent)throw new Error('Автономное ядро не инициализировано.');const result=await autonomousAgent.decide('manual');toastr.info(result.status==='completed'?'Load обработал накопленные события.':'Load пока не готов к пробуждению: '+result.status);}
             if(b.dataset.a==='reminder'){if(!reminders)throw new Error('Система напоминаний недоступна.');const item=reminders.schedule(Number(root.querySelector('#la-reminder-minutes').value),root.querySelector('#la-reminder-message').value);toastr.success('Напоминание назначено на '+new Date(item.dueAt).toLocaleString('ru-RU'));}
             if(b.dataset.a==='chat'){const r=await onScanChat();storage.addScan(r);toastr.success(`Снимок сохранён: ${r.messageCount} сообщений.`);}
             if(b.dataset.a==='chars'){const r=onScanCharacters();storage.setCharacters(r);toastr.success(`Проиндексировано карточек: ${r.length}.`);}
