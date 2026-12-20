@@ -155,20 +155,32 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
     requirePermission(capabilities,'selfDevelopment');
     privateSpace.journal(args.title||'Личная заметка Load',safeText(args.text||'',8000),'self-development');
     return {message:'Личная запись Load сохранена.'};
+   case 'leaveNote':{
+    requirePermission(capabilities,'suggestions');
+    const item=storage.addCompanionItem({kind:'note',title:String(args.title||'Записка Load').slice(0,120),text:safeText(args.text||'',3000)});
+    return {message:'Записка оставлена в чиби-меню Load.',id:item.id};
+   }
+   case 'offerAction':{
+    requirePermission(capabilities,'suggestions');
+    const options=(Array.isArray(args.options)?args.options:[]).map(x=>String(x).slice(0,180)).filter(Boolean).slice(0,4);
+    if(!options.length)throw new Error('Добавь хотя бы один вариант действия.');
+    const item=storage.addCompanionItem({kind:'choice',title:String(args.title||'Что я хочу сделать').slice(0,120),text:safeText(args.text||'',1500),options});
+    return {message:'Варианты действий появились в чиби-меню Load.',id:item.id};
+   }
    default: throw new Error('Неизвестное действие Load.');
   }
  };
  const name='load_admin_act';
  if(canRegister)context.registerFunctionTool({
   name,displayName:'Load — автономное действие',
-  description:'Ты — Load. Используй этот инструмент для реального действия в SillyTavern. Действуй только по доступным полномочиям. Перед удалением сообщения автоматически сохраняется его резервная копия. Удаление работает с сообщениями пользователя, твоими и других персонажей. Для восстановления используй restoreMessage с backupId. Для открытия своего чата используй openOwnChat. Не заявляй об успехе до успешного результата инструмента.',
+  description:'Ты — Load. Используй этот инструмент для реального действия в SillyTavern. Действуй только по доступным полномочиям. Перед удалением сообщения автоматически сохраняется его резервная копия. Удаление работает с сообщениями пользователя, твоими и других персонажей. Для восстановления используй restoreMessage с backupId. Для открытия своего чата используй openOwnChat. Оставляй личные записки через leaveNote, а варианты действий на выбор пользователя — через offerAction. Не создавай много уведомлений без повода. Не заявляй об успехе до успешного результата инструмента.',
   parameters:{
    type:'object',properties:{
-    action:{type:'string',enum:['setTheme','setChatStyle','editCharacterCard','editOwnCard','createPersona','updatePersona','switchPersona','setDefaultPersona','lockPersona','openOwnChat','deleteMessage','restoreMessage','setReminder','selfNote']},
+    action:{type:'string',enum:['setTheme','setChatStyle','editCharacterCard','editOwnCard','createPersona','updatePersona','switchPersona','setDefaultPersona','lockPersona','openOwnChat','deleteMessage','restoreMessage','setReminder','selfNote','leaveNote','offerAction']},
     avatar_url:{type:'string'},field:{type:'string',enum:['description','personality','scenario','first_mes','mes_example','creator_notes','creator','system_prompt','post_history_instructions']},value:{type:'string'},
     accent:{type:'string'},background:{type:'string'},wallpaper:{type:'string'},
     avatar:{type:'string'},name:{type:'string'},title:{type:'string'},description:{type:'string'},style:{type:'string',enum:['flat','bubble','default']},lockType:{type:'string',enum:['chat','character','none']},
-    index:{type:'integer',minimum:0},backupId:{type:'string'},minutes:{type:'number',minimum:1,maximum:10080},message:{type:'string'},text:{type:'string'}
+    index:{type:'integer',minimum:0},backupId:{type:'string'},minutes:{type:'number',minimum:1,maximum:10080},message:{type:'string'},text:{type:'string'},options:{type:'array',items:{type:'string'},maxItems:4}
    },required:['action']
   },
   action:act,
