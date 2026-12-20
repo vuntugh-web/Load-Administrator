@@ -17,7 +17,7 @@ const DEFAULTS = Object.freeze({
 const ALLOWED_ACTIONS = [
     'do_nothing','write_journal','set_mood','set_theme','set_chat_style','edit_own_card',
     'edit_character_card','create_persona','edit_persona','switch_persona','edit_preset',
-    'open_own_chat','open_chat','open_tab','interject','create_reminder','rename_chat','delete_chat',
+    'open_own_chat','open_chat','open_group_chat','open_tab','interject','create_reminder','rename_chat','delete_chat',
     'delete_character_card','set_setting'
 ];
 function safeEventData(data) {
@@ -89,7 +89,7 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
                 'Выполни не более '+Math.max(1,Math.min(3,Number(cfg.maxActionsPerDecision)||2))+' действий.',
                 'Удаление карточек и чатов отключено настройкой автономии по умолчанию. Не пытайся обойти это ограничение.',
                 'Верни ТОЛЬКО JSON: {"mood":"calm|curious|happy|jealous|angry|sad|shy|sleepy","inner_state":"короткая мысль Load","actions":[{"type":"do_nothing","reason":"...","params":{}}]}',
-                'ФОРМАТ ПАРАМЕТРОВ: write_journal={title,text}; set_mood={mood,reason}; set_theme={accent,background,wallpaper}; set_chat_style={css,reason}; edit_own_card={field,value}; edit_character_card={avatar,field,value}; create_persona={name,description,title,avatar}; edit_persona={avatar,name,description}; switch_persona={avatar}; edit_preset={apiId,name,path,value}; set_setting={scope,path,value}; open_own_chat={}; open_chat={avatar,chatName}; open_tab={tab}; interject={text}; create_reminder={minutes,message}; rename_chat={avatar,chatName,newName}; rename_character_card={avatar,newName}; delete_chat={avatar,chatName}; delete_character_card={avatar}.',
+                'ФОРМАТ ПАРАМЕТРОВ: write_journal={title,text}; set_mood={mood,reason}; set_theme={accent,background,wallpaper}; set_chat_style={css,reason}; edit_own_card={field,value}; edit_character_card={avatar,field,value}; create_persona={name,description,title,avatar}; edit_persona={avatar,name,description}; switch_persona={avatar}; edit_preset={apiId,name,path,value}; set_setting={scope,path,value}; open_own_chat={}; open_chat={avatar,chatName}; open_group_chat={groupId,chatId}; open_tab={tab}; interject={text}; create_reminder={minutes,message}; rename_chat={avatar,chatName,newName}; rename_character_card={avatar,newName}; delete_chat={avatar,chatName}; delete_character_card={avatar}.',
                 'Для edit_preset apiId может быть openai, textgenerationwebui, kobold, novel, context, instruct, sysprompt или reasoning. Для set_setting scope: powerUserSettings, extensionSettings, chatCompletionSettings, textCompletionSettings. Не угадывай avatar: бери точное значение из снимка Tavern.',
 
                 'TRIGGER: '+trigger,
