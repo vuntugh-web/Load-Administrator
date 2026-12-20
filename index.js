@@ -73,10 +73,10 @@ jQuery(async () => {
     const storage=initStorage();
     const archiveDb=createArchiveDb();
     const memory=createMemoryManager(storage,archiveDb);
-    const apiNotes=createApiNotes(storage,archiveDb,world);
     const capabilities=createCapabilities(storage);
     presenceInstance=createPresenceTracker(storage);
     const world=createCompanionWorld(storage,archiveDb);
+    const apiNotes=createApiNotes(storage,archiveDb,world);
     if(!globalThis.loadAdminCompanionBridgeInstalled){
         globalThis.loadAdminCompanionBridgeInstalled=true;
         document.addEventListener('load-admin-companion-mood',event=>{
