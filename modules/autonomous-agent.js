@@ -1,3 +1,7 @@
+import { createActionPolicy } from '../core/action-policy.js';
+import { createPlanner } from '../core/planner.js';
+import { createTavernAdapter } from '../core/tavern-adapter.js';
+
 const EVENT_NAMES = [
     'MESSAGE_SENT','MESSAGE_RECEIVED','USER_MESSAGE_RENDERED','CHARACTER_MESSAGE_RENDERED',
     'MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED','CHAT_CHANGED','CHAT_CREATED','CHAT_DELETED',
@@ -50,6 +54,9 @@ function parseDecision(raw){
 }
 export function createAutonomousAgent({context,storage,world,actions,generateQuietPrompt,getSnapshot,getLoadContext,onStatus=()=>{},capabilities,forceChId}){
     const cfg={...DEFAULTS,...(storage.get().autonomy||{})};
+    const adapter=createTavernAdapter(context);
+    const planner=createPlanner(storage);
+    const policy=createActionPolicy({capabilities,audit:(type,details)=>storage.addAudit?.({type,details,at:Date.now()})});
     const queue=[];const handlers=[];const decisions=[];
     let timer=null,heartbeat=null,wakeTimer=null,busy=false,stopped=false,lastDecisionAt=0;
     const now=()=>Date.now();
@@ -58,7 +65,8 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
     function record(type,data){
         if(stopped||!cfg.enabled||capabilities&&!capabilities.allows('autonomousControl'))return;
         if(busy&&['GENERATION_STARTED','GENERATION_ENDED'].includes(type))return;
-        const event={type,at:now(),chatId:(globalThis.SillyTavern?.getContext?.()||context).chatId??null,characterId:(globalThis.SillyTavern?.getContext?.()||context).characterId??null,detail:safeEventData(data)};
+        const live=adapter.context();
+        const event={type,at:now(),chatId:live.chatId??null,characterId:live.characterId??null,detail:safeEventData(data)};
         queue.push(event);if(queue.length>100)queue.splice(0,queue.length-100);
         storage.addEvent?.({type:'AGENT_'+type,timestamp:event.at,summary:event.detail.slice(0,250)});
         if(timer)clearTimeout(timer);
@@ -90,8 +98,9 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
                 'Не выдавай предположения за факты. Не заявляй об изменениях до успешного результата.',
                 'Разрешённые действия: '+ALLOWED_ACTIONS.join(', ')+'.',
                 'Выполни не более '+Math.max(1,Math.min(3,Number(cfg.maxActionsPerDecision)||2))+' действий.',
+                'Твои текущие планы: '+JSON.stringify(planner.active().slice(0,12))+'. При необходимости верни plan_updates: массив объектов {op:"create",title,description,reason,priority} или {op:"update",id,status,title,description,priority}. Не создавай дубликаты уже существующих планов и не объявляй действие выполненным, пока оно не завершилось.',
                 'Удаление карточек и чатов отключено настройкой автономии по умолчанию. Не пытайся обойти это ограничение.',
-                'Верни ТОЛЬКО JSON: {"mood":"calm|curious|happy|jealous|angry|sad|shy|sleepy","inner_state":"короткая мысль Load","actions":[{"type":"do_nothing","reason":"...","params":{}}]}',
+                'Верни ТОЛЬКО JSON: {"mood":"calm|curious|happy|jealous|angry|sad|shy|sleepy","inner_state":"короткая мысль Load","plan_updates":[],"actions":[{"type":"do_nothing","reason":"...","params":{}}]}',
                 'ФОРМАТ ПАРАМЕТРОВ: write_journal={title,text}; set_mood={mood,reason}; set_theme={accent,background,wallpaper}; set_chat_style={css,reason}; edit_own_card={field,value}; edit_character_card={avatar,field,value}; create_persona={name,description,title,avatar,position,depth,role,lorebook}; edit_persona={avatar,name,description,position,depth,role,lorebook}; switch_persona={avatar}; edit_preset={apiId,name,path,value}; set_setting={scope,path,value}; open_own_chat={}; open_chat={avatar,chatName}; open_group_chat={groupId,chatId}; open_tab={tab}; interject={text}; create_reminder={minutes,message}; rename_chat={avatar,chatName,newName}; rename_character_card={avatar,newName}; delete_chat={avatar,chatName}; delete_group_chat={groupId,chatId}; delete_character_card={avatar}.',
                 'Для edit_preset apiId может быть openai, textgenerationwebui, kobold, novel, context, instruct, sysprompt или reasoning. Для set_setting scope: powerUserSettings, extensionSettings, chatCompletionSettings, textCompletionSettings. Не угадывай avatar: бери точное значение из снимка Tavern.',
 
@@ -104,13 +113,19 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
             if(!Number.isInteger(characterId)||characterId<0)throw new Error('Сначала привяжи карточку Load: автономное ядро не будет использовать личность другого бота.');
             const raw=await generateQuietPrompt({quietPrompt:prompt,forceChId:characterId,quietName:'Load'});
             const decision=parseDecision(raw);
+            if(Array.isArray(decision.plan_updates)) for(const update of decision.plan_updates.slice(0,4)) {
+                try {
+                    if(update?.op==='create' && String(update.title||'').trim()) planner.create({title:update.title,description:update.description,reason:update.reason,priority:update.priority,source:'autonomous'});
+                    else if(update?.op==='update' && update.id) planner.update(update.id,{status:update.status,title:update.title,description:update.description,priority:update.priority});
+                } catch(error) { storage.addAudit?.({type:'PLAN_UPDATE_REJECTED',details:{reason:String(error?.message||error).slice(0,200)},at:now()}); }
+            }
             if(decision.mood){try{world?.setMood?.(decision.mood,String(decision.inner_state||'Автономное решение Load').slice(0,500));}catch(error){storage.addEvent?.({type:'AGENT_MOOD_REJECTED',timestamp:now(),summary:String(error?.message||error).slice(0,200)});}}
             const results=[];
             for(const item of decision.actions.slice(0,Math.max(1,Math.min(3,Number(cfg.maxActionsPerDecision)||2)))){
                 if(!item||!ALLOWED_ACTIONS.includes(item.type))continue;
                 if(item.type==='do_nothing'){results.push({type:item.type,status:'skipped',reason:item.reason||''});continue;}
                 try{
-                    const result=await actions.executeAutonomous(item.type,item.params||{},cfg);
+                    const result=await policy.authorize(item.type,item.params||{},cfg,params=>actions.executeAutonomous(item.type,params,cfg));
                     results.push({type:item.type,status:'success',result});
                 }catch(error){results.push({type:item.type,status:'error',error:String(error?.message||error)});}
             }
@@ -125,17 +140,15 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
     function start(){
         if(stopped===false&&handlers.length)return;
         stopped=false;
-        const live=globalThis.SillyTavern?.getContext?.()||context;
-        for(const name of EVENT_NAMES){const type=live.event_types?.[name];if(!type)continue;const handler=data=>record(name,data);live.eventSource?.on?.(type,handler);handlers.push([type,handler]);}
+        for(const name of EVENT_NAMES){const handler=data=>record(name,data);const unsubscribe=adapter.subscribe(name,handler);handlers.push(unsubscribe);}
         heartbeat=setInterval(()=>{if(queue.length)decide('heartbeat');},30000);
         wakeTimer=setInterval(()=>{if(cfg.proactivePresence&&document.visibilityState==='visible')record('AUTONOMOUS_IDLE_TICK','Периодическая возможность проявить инициативу без нового сообщения пользователя.');},Math.max(180000,Number(cfg.idleWakeIntervalMs)||900000));
         status('online','Load наблюдает за Tavern и периодически пробуждается самостоятельно.');
     }
     function stop(){
         stopped=true;if(timer)clearTimeout(timer);if(heartbeat)clearInterval(heartbeat);if(wakeTimer)clearInterval(wakeTimer);
-        const live=globalThis.SillyTavern?.getContext?.()||context;
-        for(const [type,handler] of handlers)live.eventSource?.removeListener?.(type,handler);
+        for(const unsubscribe of handlers)try{unsubscribe();}catch{}
         handlers.length=0;queue.length=0;status('offline','Наблюдение остановлено.');
     }
-    return {start,stop,record,decide,updateConfig,getConfig:()=>({...cfg}),getStatus:()=>({busy,queued:queue.length,lastDecisionAt,online:!stopped,events:handlers.length})};
+    return {start,stop,record,decide,updateConfig,getConfig:()=>({...cfg}),getPlanner:()=>planner,getStatus:()=>({busy,queued:queue.length,lastDecisionAt,online:!stopped,events:handlers.length,plans:planner.active().length})};
 }
