@@ -20,7 +20,8 @@ export function createApiNotes(storage,archiveDb,world){
    if(!chats.length)throw new Error('Сначала проиндексируй хотя бы один чат.');
    const excerpt=chats.map(c=>'ЧАТ: '+(c.characterName||c.fileName||'Без названия')+'\n'+(c.messages||[]).slice(-80).map(m=>(m.name|| (m.is_user?'Пользователь':'Персонаж'))+': '+String(m.mes||m.text||'').slice(0,1800)).join('\n')).join('\n\n').slice(0,45000);
    const note=await request([{role:'system',content:'Ты — Load. Создай компактные личные заметки на русском для собственной долговременной памяти. Не выдумывай. Отделяй подтверждённые факты от гипотез. Сохраняй предпочтения, границы, важные события, незавершённые сюжеты и устойчивые особенности персонажей. Не делай диагнозов. Не копируй длинные реплики. Максимум 1200 слов.'},{role:'user',content:'Проанализируй выбранные последние чаты и составь заметку.\n\n'+excerpt}]);
-   storage.addMemory({text:note.slice(0,8000),category:'Личные заметки Load · подключённый API',source:'external-api-analysis',confidence:'inferred'});\n   world?.diary('Заметки по архивам',note.slice(0,5000));
+   storage.addMemory({text:note.slice(0,8000),category:'Личные заметки Load · подключённый API',source:'external-api-analysis',confidence:'inferred'});
+   world?.diary('Заметки по архивам',note.slice(0,5000));
    storage.addEvent({type:'API_NOTE_CREATED',timestamp:Date.now(),summary:'Load создал заметку по '+chats.length+' чатам через подключённый API.'});
    return {note,chats:chats.length};
   }
