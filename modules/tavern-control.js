@@ -172,7 +172,7 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 requireCapability('tabNavigation');
                 if(!cfg.allowChatNavigation)throw new Error('Автономная навигация отключена.');
                 const tabs={
-                    extensions:'#extensions_settings .drawer-toggle, #extensions_settings',
+                    extensions:'#extensions_details',
                     characters:'#rm_button_panel_pin, #rm_print_characters_block',
                     personas:'#persona-management-button .drawer-toggle',
                     backgrounds:'#backgrounds-drawer-toggle',
