@@ -235,7 +235,8 @@ jQuery(async () => {
 });
 
 export function onDisable() {
-    document.querySelector('#load-admin-root')?.__loadCleanup?.();
+    const panel=document.querySelector('#load-admin-root');panel?.__loadCleanup?.();panel?.remove();
+    document.querySelector('#load-admin-menu-button')?.remove();
     liveSyncInstance?.detach();
     observerInstance?.stop();
     observerInstance=null;
