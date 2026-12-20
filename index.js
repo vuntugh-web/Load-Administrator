@@ -19,6 +19,9 @@ import { createCompanionWorld } from './modules/companion-world.js';
 import { createAutonomousAgent } from './modules/autonomous-agent.js';
 import { createTavernControl } from './modules/tavern-control.js';
 import { createArchiveWatcher } from './modules/archive-watcher.js';
+import { createRelationshipEngine } from './modules/relationships/relationship-engine.js';
+import { createPersonalityEngine } from './modules/personality/personality-engine.js';
+import { createScheduler } from './modules/autonomy/scheduler.js';
 import { generateQuietPrompt, getUserAvatars, setUserAvatar } from '../../../../script.js';
 
 let liveSyncInstance=null;
@@ -30,7 +33,7 @@ let unregisterActionTool=null;
 let unmountCompanion=null;
 let autonomousAgentInstance=null;
 let archiveWatcherInstance=null;
-let observerInstance=null;
+let observerInstance=null;\nlet schedulerInstance=null;
 try { localStorage.removeItem('load-administrator-api-v1'); } catch {}
 globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,type) {
     try {
@@ -131,7 +134,7 @@ jQuery(async () => {
             snapshot.loadCard=binding.get();
             snapshot.loadMemory=(storage.get().memories||[]).slice(0,40);
             snapshot.loadJournal=(storage.get().journal||[]).slice(0,20);
-            snapshot.loadMood=world.get?.()||{};
+            snapshot.loadMood=world.get?.()||{};\n            snapshot.relationshipProfiles=relationships.list().slice(0,80);\n            snapshot.relationshipHistory=relationships.history().slice(0,80);\n            snapshot.personality=personality.snapshot();\n            snapshot.scheduledTasks=schedulerInstance.list().filter(x=>x.status==='pending').slice(0,80);
             return snapshot;
         },
         onStatus:state=>document.dispatchEvent(new CustomEvent('load-agent-status',{detail:state}))
