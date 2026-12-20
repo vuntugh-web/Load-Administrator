@@ -75,6 +75,30 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <h4>Последние наблюдения</h4><div id="la-events" class="la-list"></div>
     <p class="la-warning">Load использует только выбранную модель и инструменты SillyTavern. Отдельный API-ключ не требуется. Автономные действия зависят от поддержки вызова инструментов выбранной моделью.</p>
     <button class="menu_button" data-a="clear">Очистить все локальные данные Load</button></div></details>`;
+    // Compact, tabbed layout: keep existing controls and handlers, but avoid one endless panel.
+    const body=root.querySelector('.la-body');
+    const tabs=[
+      {id:'home',label:'Обзор',match:/Привязка личности|Автономный Load|Время и присутствие|Личный чат|Последние наблюдения/i},
+      {id:'memory',label:'Память',match:/Чужие чаты|Постоянная память|Предложения Load|Личный дневник|Скрытые персоны/i},
+      {id:'tavern',label:'Tavern',match:/Способности и полномочия|Оформление Tavern|Создать административное действие|Резервные копии|Монитор Tavern/i},
+      {id:'history',label:'История',match:/Обзор переписок|Журнал полномочий|Очередь действий/i}
+    ];
+    const nav=document.createElement('nav');nav.className='la-tabs';nav.setAttribute('aria-label','Разделы Load Administrator');
+    const panels=new Map(tabs.map(t=>{const p=document.createElement('section');p.className='la-tab-panel';p.dataset.panel=t.id;p.hidden=true;return [t.id,p];}));
+    tabs.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='la-tab'+(i===0?' is-active':'');b.dataset.laTab=t.id;b.textContent=t.label;b.setAttribute('aria-selected',i===0?'true':'false');nav.append(b);});
+    let current='home';
+    const activateTab=id=>{if(!panels.has(id))return;current=id;for(const t of tabs){const active=t.id===id;panels.get(t.id).hidden=!active;const b=nav.querySelector('[data-la-tab="'+t.id+'"]');b.classList.toggle('is-active',active);b.setAttribute('aria-selected',String(active));}};
+    const nodes=[...body.children];let activePanel=panels.get('home');
+    for(const node of nodes){
+      if(node.matches('h4')){
+        const match=tabs.find(t=>t.match.test(node.textContent));
+        if(match)activePanel=panels.get(match.id);
+      }
+      activePanel.append(node);
+    }
+    body.prepend(nav);tabs.forEach(t=>body.append(panels.get(t.id)));activateTab('home');
+    nav.addEventListener('click',e=>{const b=e.target.closest('[data-la-tab]');if(b)activateTab(b.dataset.laTab);});
+    const summary=root.querySelector('details');summary?.removeAttribute('open');
     const formatPresence=ms=>{if(ms===null||ms===undefined)return 'неизвестно';const mins=Math.floor(ms/60000),days=Math.floor(mins/1440),hours=Math.floor((mins%1440)/60),rest=mins%60;return days?days+' дн. '+hours+' ч.':hours?hours+' ч. '+rest+' мин.':rest+' мин.';};
     const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const refreshBindings=()=>{
