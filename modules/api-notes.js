@@ -2,7 +2,7 @@ const KEY='load-administrator-api-v1';
 const cleanBase=v=>String(v||'https://api.openai.com/v1').trim().replace(/\/+$/,'');
 export function createApiNotes(storage,archiveDb){
  const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}};
- const save=v=>{const cfg={baseUrl:cleanBase(v.baseUrl),model:String(v.model||'').trim(),apiKey:String(v.apiKey||''),provider:String(v.provider||'OpenAI-compatible')};localStorage.setItem(KEY,JSON.stringify(cfg));return {...cfg,apiKey:cfg.apiKey?'••••••••'+cfg.apiKey.slice(-4):''};};
+ const save=v=>{const cfg={baseUrl:cleanBase(v.baseUrl),model:String(v.model||'').trim(),apiKey:v.apiKey===undefined?String(read().apiKey||''):String(v.apiKey||''),provider:String(v.provider||read().provider||'OpenAI-compatible')};localStorage.setItem(KEY,JSON.stringify(cfg));return {...cfg,apiKey:cfg.apiKey?'••••••••'+cfg.apiKey.slice(-4):''};};
  const config=()=>({...read(),apiKey:read().apiKey?'••••••••'+read().apiKey.slice(-4):''});
  async function request(messages){
   const c=read();if(!c.apiKey||!c.model)throw new Error('Сначала укажи API-ключ и модель.');
