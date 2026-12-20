@@ -134,7 +134,8 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
             if(b.dataset.a==='personas'){const r=onScanPersonas();storage.setPersonas(r);toastr.success(`Проиндексировано персон: ${r.length}.`);}
             if(b.dataset.a==='archives'){
                 root.querySelector('#la-progress').textContent='Сканирую архивы…';
-                const limit=Math.max(1,Math.min(30,Number(root.querySelector('#la-chat-limit').value)||5));\n                const r=await onScanArchives(p=>root.querySelector('#la-progress').textContent=`${({listing:'Получаю список архивов',indexing:'Индексирую переписки'}[p.phase]||p.phase)}: ${p.character||''} · ${p.indexedChats}/${p.totalChats}`,limit);
+                const limit=Math.max(1,Math.min(30,Number(root.querySelector('#la-chat-limit').value)||5));
+                const r=await onScanArchives(p=>root.querySelector('#la-progress').textContent=`${({listing:'Получаю список архивов',indexing:'Индексирую переписки'}[p.phase]||p.phase)}: ${p.character||''} · ${p.indexedChats}/${p.totalChats}`,limit);
                 root.querySelector('#la-progress').textContent=`Завершено: ${r.indexedChats}/${r.totalChats} (до ${r.chatsPerCharacter} на персонажа); ошибок: ${r.failedChats}.`;
                 toastr.success(`Проиндексировано чатов: ${r.indexedChats}.`);
             }
