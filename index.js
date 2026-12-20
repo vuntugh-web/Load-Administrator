@@ -31,6 +31,15 @@ globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,ty
         const archiveDb=createArchiveDb();
         const capabilities=createCapabilities(storage);
         const world=createCompanionWorld(storage,archiveDb);
+    document.addEventListener('load-admin-companion-mood',event=>{
+        const mood=String(event.detail?.mood||'');
+        try{world.setMood(mood,'Выбрано пользователем в Load Companion.');}
+        catch(error){console.warn('[Load Administrator] Companion mood sync:',error);}
+    });
+    document.addEventListener('load-admin-companion-letter',event=>{
+        const text=String(event.detail?.text||'').trim();
+        if(text)storage.addCompanionItem({kind:'letter',title:'Письмо из Load Companion',text:text.slice(0,3000)});
+    });
         const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance,context,world);
         const prefs=binding.getPreferences();
         if(!prefs.autoInject || !binding.isBoundCharacter(context)) return;
