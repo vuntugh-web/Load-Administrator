@@ -18,6 +18,7 @@ import { mountLoadCompanion } from './modules/companion.js';
 import { createCompanionWorld } from './modules/companion-world.js';
 import { createAutonomousAgent } from './modules/autonomous-agent.js';
 import { createTavernControl } from './modules/tavern-control.js';
+import { createArchiveWatcher } from './modules/archive-watcher.js';
 import { generateQuietPrompt, getUserAvatars, setUserAvatar } from '../../../../script.js';
 
 let liveSyncInstance=null;
@@ -28,6 +29,7 @@ let actionToolInstance=null;
 let unregisterActionTool=null;
 let unmountCompanion=null;
 let autonomousAgentInstance=null;
+let archiveWatcherInstance=null;
 try { localStorage.removeItem('load-administrator-api-v1'); } catch {}
 globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,type) {
     try {
@@ -142,6 +144,8 @@ jQuery(async () => {
         onStatus:state=>document.dispatchEvent(new CustomEvent('load-agent-status',{detail:state}))
     });
     autonomousAgentInstance.start();
+    archiveWatcherInstance=createArchiveWatcher({context,archiveDb,agent:autonomousAgentInstance,storage,intervalMs:300000,chatLimit:30});
+    archiveWatcherInstance.start();
 
     if(typeof context.registerFunctionTool==='function') {
         try {
@@ -242,6 +246,8 @@ jQuery(async () => {
 export function onDisable() {
     liveSyncInstance?.detach();
     autonomousAgentInstance?.stop();
+    archiveWatcherInstance?.stop();
+    archiveWatcherInstance=null;
     autonomousAgentInstance=null;
     unregisterLoadTool?.();
     unregisterActionTool?.();
