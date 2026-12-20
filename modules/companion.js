@@ -15,7 +15,7 @@ export function mountLoadCompanion({storage,world,onOpenChat}){
  function setImage(){const d=world.get(),mood=d.mood||'calm',name=d.appearance?.customSticker?d.appearance.sticker:(MOOD_STICKER[mood]||d.appearance?.sticker||'soft-smile');launcher.dataset.mood=mood;document.documentElement.style.setProperty('--load-accent',d.appearance?.accent||'#9876c9');launcher.innerHTML=sticker(name,'lac-face')+'<i class="lac-dot"></i>';launcher.title='Load · '+mood+' · нажми, чтобы открыть';}
  function row(title,text,date,extra=''){return '<article class="lac-entry"><small>'+esc(date?new Date(date).toLocaleString('ru-RU'):'')+'</small><b>'+esc(title)+'</b><p>'+esc(text)+'</p>'+extra+'</article>';}
  function render(){
-  const d=world.get(),content=panel.querySelector('.lac-content');
+  const d=world.get(),content=panel.querySelector('.lac-content');\n  launcher.classList.toggle('has-new',(storage.get().companionInbox||[]).some(x=>x.status==='new')||(d.letters||[]).some(x=>!x.read));
   panel.querySelector('.lac-tabs').innerHTML=tabs.map(([id,label])=>'<button type="button" data-tab="'+id+'" class="'+(active===id?'active':'')+'">'+label+'</button>').join('');
   const list=(items)=>items?.length?items.map(x=>row(x.title,x.text||x.reason,x.createdAt||x.at)).join(''):'<p class="lac-empty">Здесь пока пусто.</p>';
   if(active==='home')content.innerHTML='<div class="lac-profile">'+sticker(d.appearance?.sticker||MOOD_STICKER[d.mood]||'soft-smile')+'<div><b>Load</b><small>'+esc(d.mood||'calm')+' · '+esc(d.moodReason||'Наблюдает.')+'</small><small>Характер: привязанность '+d.traits.attached+' · любопытство '+d.traits.curious+' · ревность '+d.traits.jealous+'</small></div></div><div class="lac-quick"><button data-tab="letters">Письма ('+(d.letters||[]).length+')</button><button data-tab="diary">Записи ('+(d.diary||[]).length+')</button><button data-tab="secrets">Секреты ('+(d.secrets||[]).length+')</button></div>'+list((d.events||[]).filter(x=>x.at>=Date.now()).slice(0,3))+'<p class="lac-muted">Он может оставлять здесь сообщения, события и предложения. Часть записей создаётся только после обращения к его инструментам.</p><label class="lac-initiative"><input type="checkbox" data-initiative '+(d.initiative?.enabled?'checked':'')+'> Разрешить Load проявлять инициативу</label>';
@@ -51,6 +51,6 @@ export function mountLoadCompanion({storage,world,onOpenChat}){
  const updateMood=()=>{const context=globalThis.SillyTavern?.getContext?.();if(!boundChat(context))return;const chat=context?.chat||[],last=[...chat].reverse().find(m=>m&&!m.is_user&&!m.is_system);if(last){const mood=world.inferMood(last.mes);if(mood&&world.get().mood!==mood){world.setMood(mood,'Тон последнего сообщения в чате Load');setImage();}}};
  const observer=new MutationObserver(updateMood);
  const chatRoot=document.querySelector('#chat');if(chatRoot)observer.observe(chatRoot,{childList:true,subtree:true});
- const timer=setInterval(()=>{updateMood();world.maybeInitiate?.();if(!panel.hidden)render();},45000);
+ const timer=setInterval(()=>{updateMood();world.maybeInitiate?.();const d=world.get();launcher.classList.toggle('has-new',(storage.get().companionInbox||[]).some(x=>x.status==='new')||(d.letters||[]).some(x=>!x.read));if(!panel.hidden)render();},45000);
  return()=>{observer.disconnect();clearInterval(timer);launcher.remove();panel.remove();};
 }
