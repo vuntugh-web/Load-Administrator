@@ -22,7 +22,8 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <div class="la-options"><label><input type="checkbox" id="la-auto-inject"> Автоматически добавлять память Load в запросы к привязанной карточке</label><label><input type="checkbox" id="la-auto-sync"> Автоматически сохранять новые сообщения в локальный архив</label></div>
     <button class="menu_button" data-a="analyze">Load, проанализируй мои архивы</button>
 
-    <h4>Чужие чаты и архивы</h4><div class="la-admin-form"><label>Всего последних чатов по всей Tavern <input id="la-chat-limit" type="number" min="1" max="30" value="10"></label><small>Load индексирует только выбранное число самых новых чатов суммарно по всем карточкам, включая переписки с другими ботами.</small></div>\n    <h4>Способности и полномочия Load</h4>
+    <h4>Чужие чаты и архивы</h4><div class="la-admin-form"><label>Всего последних чатов по всей Tavern <input id="la-chat-limit" type="number" min="1" max="30" value="10"></label><small>Load индексирует только выбранное число самых новых чатов суммарно по всем карточкам, включая переписки с другими ботами.</small></div>
+    <h4>Способности и полномочия Load</h4>
     <p class="la-help">Каждую способность можно отключить отдельно. Удалённые сообщения сохраняются в резервной копии и могут быть восстановлены.</p>
     <div id="la-capabilities" class="la-capabilities"></div>
     <h4>Оформление Tavern</h4>
@@ -80,7 +81,8 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         if(current){const idx=chars.findIndex(c=>c.index===current.index && c.name===current.name);if(idx>=0)select.value=String(idx);}
         root.querySelector('#la-binding-status').textContent=current?`Личность привязана: ${current.name}. Контекст можно сформировать и перенести в чат этой карточки.`:'Карточка не привязана. Сначала проиндексируй карточки персонажей.';
     };
-    const render=async()=>{\n        const apiCfg=apiNotes?.config?.()||{};root.querySelector('#la-api-base').value=apiCfg.baseUrl||'https://api.openai.com/v1';root.querySelector('#la-api-model').value=apiCfg.model||'';
+    const render=async()=>{
+        const apiCfg=apiNotes?.config?.()||{};root.querySelector('#la-api-base').value=apiCfg.baseUrl||'https://api.openai.com/v1';root.querySelector('#la-api-model').value=apiCfg.model||'';
         const d=storage.get(); const archiveCount=await archiveDb.count().catch(()=>0);
         root.querySelector('#la-chat-limit').value=String(Math.max(1,Math.min(30,Number(localStorage.getItem('load-administrator-chat-limit'))||10)));
         if(presence){const p=presence.snapshot();const away=p.previousAbsenceMs===null?'ещё нет истории':formatPresence(p.previousAbsenceMs);root.querySelector('#la-presence').innerHTML='<b>Локальное время:</b> '+esc(p.localDateTime)+' ('+esc(p.timezone)+')<br><b>Последний перерыв:</b> '+esc(away)+'<br><b>Текущая сессия:</b> '+esc(formatPresence(p.sessionDurationMs))+'<br><small>Учитывается время устройства и активность вкладки Tavern. Работа других приложений не отслеживается.</small>';}
@@ -131,7 +133,14 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         const hiddenRemove = e.target.closest('[data-hidden-remove]');
         if (hiddenRemove) { if (confirm('Удалить скрытую персону из личного пространства Load?')) privateSpace.remove(hiddenRemove.dataset.hiddenRemove); await render(); return; }
         const proposalApprove = e.target.closest('[data-proposal-approve]');
-        if (proposalApprove) { const proposal=(storage.get().proposals||[]).find(x=>x.id===proposalApprove.dataset.proposalApprove); if(!proposal)throw new Error('Предложение не найдено.'); const ok=confirm('Выполнить действие Load?\n\n'+proposal.type+'\n'+proposal.target+'\n'+proposal.reason+'\nПараметры: '+JSON.stringify(proposal.details||{})+'\n\nПеред изменением будет создана локальная резервная копия.'); if(ok){proposalApprove.disabled=true;const result=await adminActions.executeProposal(proposal.id);toastr.success(result.message||'Действие выполнено.');} await render(); return; }
+        if (proposalApprove) { const proposal=(storage.get().proposals||[]).find(x=>x.id===proposalApprove.dataset.proposalApprove); if(!proposal)throw new Error('Предложение не найдено.'); const ok=confirm('Выполнить действие Load?
+
+'+proposal.type+'
+'+proposal.target+'
+'+proposal.reason+'
+Параметры: '+JSON.stringify(proposal.details||{})+'
+
+Перед изменением будет создана локальная резервная копия.'); if(ok){proposalApprove.disabled=true;const result=await adminActions.executeProposal(proposal.id);toastr.success(result.message||'Действие выполнено.');} await render(); return; }
         const proposalReject = e.target.closest('[data-proposal-reject]');
         if (proposalReject) { capabilities.resolve(proposalReject.dataset.proposalReject,false); await render(); return; }
         const remove=e.target.closest('[data-remove-memory]');
@@ -139,7 +148,9 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         const b=e.target.closest('[data-a]');if(!b)return;
         try{
             b.disabled=true;
-            if(b.dataset.a==='api-save'){apiNotes.save({baseUrl:root.querySelector('#la-api-base').value,model:root.querySelector('#la-api-model').value,apiKey:root.querySelector('#la-api-key').value});root.querySelector('#la-api-key').value='';root.querySelector('#la-api-status').textContent='Настройки сохранены локально. Для замены ключа введи новый.';toastr.success('Настройки API сохранены.');}\n            if(b.dataset.a==='api-test'){apiNotes.save({baseUrl:root.querySelector('#la-api-base').value,model:root.querySelector('#la-api-model').value,apiKey:root.querySelector('#la-api-key').value||undefined});root.querySelector('#la-api-status').textContent='Проверяю API…';const result=await apiNotes.test();root.querySelector('#la-api-status').textContent='Подключение успешно: '+result;toastr.success('API подключён.');}\n            if(b.dataset.a==='api-note'){root.querySelector('#la-api-status').textContent='Load анализирует выбранные чаты…';const result=await onCreateApiNote();root.querySelector('#la-api-status').textContent='Заметка сохранена. Проанализировано чатов: '+result.chats+'.';toastr.success('Load сохранил личную заметку.');}
+            if(b.dataset.a==='api-save'){apiNotes.save({baseUrl:root.querySelector('#la-api-base').value,model:root.querySelector('#la-api-model').value,apiKey:root.querySelector('#la-api-key').value});root.querySelector('#la-api-key').value='';root.querySelector('#la-api-status').textContent='Настройки сохранены локально. Для замены ключа введи новый.';toastr.success('Настройки API сохранены.');}
+            if(b.dataset.a==='api-test'){apiNotes.save({baseUrl:root.querySelector('#la-api-base').value,model:root.querySelector('#la-api-model').value,apiKey:root.querySelector('#la-api-key').value||undefined});root.querySelector('#la-api-status').textContent='Проверяю API…';const result=await apiNotes.test();root.querySelector('#la-api-status').textContent='Подключение успешно: '+result;toastr.success('API подключён.');}
+            if(b.dataset.a==='api-note'){root.querySelector('#la-api-status').textContent='Load анализирует выбранные чаты…';const result=await onCreateApiNote();root.querySelector('#la-api-status').textContent='Заметка сохранена. Проанализировано чатов: '+result.chats+'.';toastr.success('Load сохранил личную заметку.');}
             if(b.dataset.a==='open-load-chat'){if(!onOpenOwnChat)throw new Error('Инструмент открытия чата не зарегистрирован.');const result=await onOpenOwnChat();toastr.success(result?.message||'Чат Load открыт.');}
             if(b.dataset.a==='reminder'){if(!reminders)throw new Error('Система напоминаний недоступна.');const item=reminders.schedule(Number(root.querySelector('#la-reminder-minutes').value),root.querySelector('#la-reminder-message').value);toastr.success('Напоминание назначено на '+new Date(item.dueAt).toLocaleString('ru-RU'));}
             if(b.dataset.a==='chat'){const r=await onScanChat();storage.addScan(r);toastr.success(`Снимок сохранён: ${r.messageCount} сообщений.`);}

@@ -15,7 +15,8 @@ import { createPresenceTracker } from './modules/presence.js';
 import { createReminderManager } from './modules/reminders.js';
 import { registerLoadActionTool } from './modules/load-tools.js';
 import { mountLoadCompanion } from './modules/companion.js';
-import { createCompanionWorld } from './modules/companion-world.js';\nimport { createApiNotes } from './modules/api-notes.js';
+import { createCompanionWorld } from './modules/companion-world.js';
+import { createApiNotes } from './modules/api-notes.js';
 
 let liveSyncInstance=null;
 let unregisterLoadTool=null;
@@ -49,7 +50,9 @@ globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,ty
         const note={
             name:'LOAD_CONTEXT_INJECTION',
             is_user:false,
-            mes:'[LOAD — ЛИЧНЫЙ КОНТЕКСТ И АДМИНИСТРАТИВНАЯ ПАМЯТЬ]\n'+prompt+'\n[КОНЕЦ КОНТЕКСТА LOAD]'
+            mes:'[LOAD — ЛИЧНЫЙ КОНТЕКСТ И АДМИНИСТРАТИВНАЯ ПАМЯТЬ]
+'+prompt+'
+[КОНЕЦ КОНТЕКСТА LOAD]'
         };
         const copy=structuredClone(chat);
         chat.splice(0,chat.length,...copy);
@@ -80,7 +83,8 @@ jQuery(async () => {
     }
     const storage=initStorage();
     const archiveDb=createArchiveDb();
-    const memory=createMemoryManager(storage,archiveDb);\n    const apiNotes=createApiNotes(storage,archiveDb);
+    const memory=createMemoryManager(storage,archiveDb);
+    const apiNotes=createApiNotes(storage,archiveDb);
     const capabilities=createCapabilities(storage);
     presenceInstance=createPresenceTracker(storage);
     const world=createCompanionWorld(storage,archiveDb);
@@ -168,7 +172,8 @@ jQuery(async () => {
     }
 
     const panel=await buildDashboard({
-        storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,presence:presenceInstance,reminders:reminderInstance,apiNotes,onOpenOwnChat:()=>actionToolInstance?.openOwnChat(),\n        onCreateApiNote:()=>apiNotes.createNote(Math.max(1,Math.min(30,Number(localStorage.getItem('load-administrator-chat-limit'))||10))),
+        storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,presence:presenceInstance,reminders:reminderInstance,apiNotes,onOpenOwnChat:()=>actionToolInstance?.openOwnChat(),
+        onCreateApiNote:()=>apiNotes.createNote(Math.max(1,Math.min(30,Number(localStorage.getItem('load-administrator-chat-limit'))||10))),
         onScanChat:async()=>{
             const scan=scanCurrentChat(SillyTavern.getContext());
             await archiveDb.put({
