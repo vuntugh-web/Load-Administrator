@@ -38,27 +38,43 @@ export function createArchiveWatcher({context,archiveDb,agent,storage,capabiliti
                 }catch(error){errors.push(character.name+': '+String(error?.message||error));}
             }
             candidates.sort((a,b)=>Number(b.item.last_mes||0)-Number(a.item.last_mes||0));
-            const selected=candidates.slice(0,Math.max(1,Math.min(100,maxFetchPerScan)));
+            const groupCandidates=[];
+            for(const group of (live.groups||[])){
+                for(const chatId of (group.chats||[])){
+                    const id='group::'+group.id+'::'+chatId;
+                    groupCandidates.push({kind:'group',group,chatId,fileName:String(chatId),id});
+                }
+            }
+            const cap=Math.max(1,Math.min(100,maxFetchPerScan));
+            const selected=candidates.slice(0,cap);
+            selected.push(...groupCandidates.slice(0,Math.max(0,cap-selected.length)));
             let updated=0,failed=0;const changed=[];
             for(const entry of selected){
-                const {character,item,fileName,id,stamp}=entry;
+                const isGroup=entry.kind==='group';
+                const character=isGroup?null:entry.character;
+                const group=isGroup?entry.group:null;
+                const fileName=entry.fileName||String(entry.item.file_name).replace(/\.jsonl$/i,'');
+                const id=entry.id;
                 try{
-                    const raw=await postJson(live,'/api/chats/get',{ch_name:character.name,file_name:fileName,avatar_url:character.avatar});
-                    const messages=normalize(raw,character.name),old=known.get(id);
-                    const record={id,characterName:character.name,characterAvatar:character.avatar,fileName,lastMessageAt:item.last_mes||null,indexedAt:Date.now(),messageCount:messages.length,messages};
+                    const raw=isGroup
+                        ? await postJson(live,'/api/chats/group/get',{id:entry.chatId})
+                        : await postJson(live,'/api/chats/get',{ch_name:character.name,file_name:fileName,avatar_url:character.avatar});
+                    const name=isGroup?group.name:character.name;
+                    const messages=normalize(raw,name),old=known.get(id);
+                    const record={id,characterName:name,characterAvatar:isGroup?null:character.avatar,groupId:isGroup?group.id:null,fileName,lastMessageAt:isGroup?(messages.at(-1)?.timestamp||null):(entry.item.last_mes||null),indexedAt:Date.now(),messageCount:messages.length,messages,source:isGroup?'group-chat':'character-chat'};
                     await archiveDb.put(record);updated++;
                     const oldTail=old?.messages?.at(-1)?.text||'';
                     const newTail=messages.at(-1)?.text||'';
                     if(old&&(messages.length!==old.messageCount||newTail!==oldTail)){
                         const added=messages.slice(Math.max(0,(old.messageCount||0)-1)).slice(-5);
-                        const summary=character.name+' / '+fileName+' · '+added.map(x=>(x.isUser?'Пользователь':x.name)+': '+String(x.text||'').slice(0,220)).join(' | ');
+                        const summary=name+' / '+fileName+' · '+added.map(x=>(x.isUser?'Пользователь':x.name)+': '+String(x.text||'').slice(0,220)).join(' | ');
                         const event={type:'ARCHIVED_CHAT_UPDATED',timestamp:Date.now(),summary};
                         storage.addEvent(event);agent?.record?.('ARCHIVED_CHAT_UPDATED',summary);changed.push(event);
                     }else if(!old){
-                        const summary='Обнаружен новый архив: '+character.name+' / '+fileName;
+                        const summary='Обнаружен новый архив: '+name+' / '+fileName;
                         storage.addEvent({type:'ARCHIVED_CHAT_DISCOVERED',timestamp:Date.now(),summary});agent?.record?.('ARCHIVED_CHAT_DISCOVERED',summary);
                     }
-                }catch(error){failed++;errors.push(character.name+'/'+fileName+': '+String(error?.message||error));}
+                }catch(error){failed++;errors.push((character?.name||group?.name)+'/'+fileName+': '+String(error?.message||error));}
             }
             lastScanAt=Date.now();
             lastResult={status:'completed',charactersScanned:(live.characters||[]).length,totalChanged:candidates.length,processed:selected.length,updated,failed,changedChats:changed.length,errors:errors.slice(0,10),lastScanAt};
