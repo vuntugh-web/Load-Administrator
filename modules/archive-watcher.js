@@ -13,7 +13,8 @@ function normalize(raw,characterName){
     })).filter(x=>x.text.trim());
 }
 export function createArchiveWatcher({context,archiveDb,agent,storage,intervalMs=300000,maxFetchPerScan=25}){
-    let timer=null,busy=false,stopped=false,lastScanAt=0,lastResult=null;
+    let timer=null,initialTimer=null,busy=false,stopped=false,lastScanAt=0,lastResult=null;
+    const onVisibility=()=>{if(document.visibilityState==='visible'&&!stopped)setTimeout(()=>scan(),1200);};
     async function scan(){
         if(stopped||busy||document.visibilityState!=='visible')return {status:'skipped'};
         busy=true;
@@ -73,8 +74,9 @@ export function createArchiveWatcher({context,archiveDb,agent,storage,intervalMs
         if(timer)return;
         stopped=false;
         timer=setInterval(scan,Math.max(60000,intervalMs));
-        setTimeout(()=>scan(),25000);
+        document.addEventListener('visibilitychange',onVisibility);
+        initialTimer=setTimeout(()=>scan(),25000);
     }
-    function stop(){stopped=true;if(timer)clearInterval(timer);timer=null;}
+    function stop(){stopped=true;if(timer)clearInterval(timer);if(initialTimer)clearTimeout(initialTimer);document.removeEventListener('visibilitychange',onVisibility);timer=null;initialTimer=null;}
     return {start,stop,scan,getStatus:()=>({busy,lastScanAt,lastResult,intervalMs,maxFetchPerScan})};
 }
