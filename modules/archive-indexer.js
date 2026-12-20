@@ -40,7 +40,7 @@ export async function scanAllArchives(context, archiveDb, onProgress=()=>{}, tot
     let indexedChats=0,failedChats=0;
     for(let i=0;i<selected.length;i++) {
         const {character,file}=selected[i];
-        const fileName=String(file.file_name).replace(/\\.jsonl$/i,'');
+        const fileName=String(file.file_name).replace(/\.jsonl$/i,'');
         try {
             const raw=await postJson('/api/chats/get',{ch_name:character.name,file_name:fileName,avatar_url:character.avatar});
             const messages=normalizeMessages(raw,character.name);
