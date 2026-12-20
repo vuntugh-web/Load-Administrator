@@ -57,3 +57,16 @@ Indexed data and private Load records remain in browser localStorage/IndexedDB u
 
 ## Validation
 GitHub Actions checks JavaScript syntax and manifest JSON. Passing these checks is not a substitute for a live test inside the user's SillyTavern installation.
+
+
+## v1.2.0 — единое пространство Load
+
+- Load Companion теперь показывает входящие записки и предложения, которые создаёт Load Administrator.
+- Выбор пользователем одного из предложенных вариантов возвращается в общую память Load.
+- Настроение, изменённое инструментами Administrator, сразу обновляет выражение Companion.
+- Заметки, созданные через подключённый совместимый API, сохраняются и в долговременную память Administrator, и в дневник общего мира Companion.
+- Удалена отдельная кнопка показа Companion из меню расширений: плавающий Companion остаётся единственной визуальной точкой входа, а Administrator открывается отдельно из меню расширений.
+
+### Границы административного доступа
+
+Load может выполнять только операции, для которых SillyTavern предоставляет поддерживаемый интерфейс или API. Операции с удалением/редактированием существующих чатов и карточек требуют проверки цели и резервной копии; некоторые действия остаются в очереди подтверждения. Это расширение не получает доступ к другим приложениям или файлам устройства вне доступных интерфейсов SillyTavern.
