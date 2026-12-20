@@ -15,6 +15,8 @@ function pathParts(path){
     if(parts.length>6||parts.some(x=>! /^[A-Za-z0-9_-]{1,64}$/.test(x)||['__proto__','prototype','constructor'].includes(x)||FORBIDDEN_KEY.test(x)))throw new Error('Недопустимый путь настройки.');
     return parts;
 }
+function getPath(root,parts){return parts.reduce((node,key)=>node?.[key],root);}
+function safeSettingValue(value,depth=0){if(depth>6)throw new Error('Слишком глубокое значение настройки.');if(value===null||['string','number','boolean'].includes(typeof value))return value;if(Array.isArray(value))return value.slice(0,200).map(x=>safeSettingValue(x,depth+1));if(typeof value==='object'){const out={};for(const [key,item] of Object.entries(value)){if(FORBIDDEN_KEY.test(key)||['__proto__','prototype','constructor'].includes(key))continue;out[key]=safeSettingValue(item,depth+1);}return out;}throw new Error('Значение настройки должно быть JSON-совместимым.');}
 function setPath(root,parts,value){
     let node=root;
     for(const part of parts.slice(0,-1)){if(!node[part]||typeof node[part]!=='object'||Array.isArray(node[part]))node[part]={};node=node[part];}
@@ -61,13 +63,16 @@ export function createTavernControl({context,storage,adminActions,world,reminder
         const c=live(),scope=String(params.scope||''),parts=pathParts(params.path);
         if(!SAFE_SCOPES.has(scope))throw new Error('Разрешено изменять только настройки SillyTavern, пользовательские настройки и настройки расширений.');
         const root=c[scope];if(!root||typeof root!=='object')throw new Error('Настройки '+scope+' недоступны.');
-        const before=clone(root);setPath(root,parts,params.value);
+        const before=clone(root),beforeValue=clone(getPath(root,parts));
+        const nextValue=safeSettingValue(params.value);
+        if(JSON.stringify(nextValue).length>30000)throw new Error('Значение настройки слишком большое.');
+        setPath(root,parts,nextValue);
         try{
             if(typeof c.saveSettingsDebounced==='function')c.saveSettingsDebounced();
             else if(typeof c.saveSettings==='function')await c.saveSettings();
             else throw new Error('SillyTavern не предоставил функцию сохранения настроек.');
         }catch(error){for(const key of Object.keys(root))delete root[key];Object.assign(root,before);throw error;}
-        storage.addBackup?.({kind:'settings',target:scope+'.'+parts.join('.'),content:JSON.stringify(before),contentType:'application/json'});
+        storage.addBackup?.({kind:'settings',target:scope+'.'+parts.join('.'),content:JSON.stringify({scope,path:parts.join('.'),value:safeSettingValue(beforeValue)}),contentType:'application/json'});
         return {message:'Настройка сохранена: '+scope+'.'+parts.join('.')};
     }
     async function executeAutonomous(type,params={},cfg={}){
