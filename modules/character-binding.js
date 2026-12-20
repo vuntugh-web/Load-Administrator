@@ -33,8 +33,8 @@ export function createCharacterBinding(storage, archiveDb, capabilities=null, pr
         const activeChatContext=activeMessages.length?'ТЕКУЩИЙ ОТКРЫТЫЙ ЧАТ (индексы точны для инструмента deleteMessage):\n'+activeMessages.map(m=>'['+m.index+'] '+(m.isSystem?'Система':m.isUser?'Пользователь':m.author)+': '+m.text).join('\n'):'Текущий чат пуст или недоступен.';
         const recentChats=chats.slice().sort((a,z)=>Number(z.lastMessageAt||z.indexedAt||0)-Number(a.lastMessageAt||a.indexedAt||0));
         const perCharacter=new Map();
-        let chatLimit=5;try{chatLimit=Math.max(1,Math.min(30,Number(localStorage.getItem('load-administrator-chat-limit'))||5));}catch{}
-        const selectedChats=recentChats.filter(chat=>{const key=chat.characterAvatar||chat.characterName||'unknown';const count=perCharacter.get(key)||0;if(count>=chatLimit)return false;perCharacter.set(key,count+1);return true;}).slice(0,Math.min(120,chatLimit*24));
+        let chatLimit=10;try{chatLimit=Math.max(1,Math.min(30,Number(localStorage.getItem('load-administrator-chat-limit'))||10));}catch{}
+        const selectedChats=recentChats.slice(0,chatLimit);
         const messages=selectedChats.flatMap(c=>(c.messages||[]).slice(-12).map(m=>({character:c.characterName||'Персонаж',chat:c.fileName||'чат',isUser:Boolean(m.isUser),text:String(m.text||'').slice(0,450)}))).slice(-100);
         const permissions=capabilities?.get?.()||{};
         const time=presence?.snapshot?.()||null;
@@ -74,7 +74,7 @@ export function createCharacterBinding(storage, archiveDb, capabilities=null, pr
             'КАРТОЧКИ ПЕРСОНАЖЕЙ И ИХ ОПИСАНИЯ:',characters||'Карточки не проиндексированы.',
             'ЗАПИСКИ И ВАРИАНТЫ ДЕЙСТВИЙ ИЗ ЧИБИ-МЕНЮ:',inbox||'Новых записок и выборов нет.','СКРЫТЫЕ ПЕРСОНЫ И ЛИЧНЫЕ ИНСТРУКЦИИ LOAD:',hidden||'Нет активных скрытых персон.',
             'ДНЕВНИК И САМОРАЗВИТИЕ LOAD:',selfNotes||'Личных записей пока нет.',
-            'ПОСЛЕДНИЕ ЧАТЫ С ДРУГИМИ ПЕРСОНАЖАМИ (до 5 последних чатов на карточку, если они были проиндексированы):',archive||'Переписки не проиндексированы.',
+            'ПОСЛЕДНИЕ ЧАТЫ С ДРУГИМИ ПЕРСОНАЖАМИ (не более установленного общего лимита последних чатов по всей Tavern):',archive||'Переписки не проиндексированы.',
             'ПРАВИЛО: сведения могут быть неполными. Отделяй подтверждённые факты от догадок. Не заявляй о доступе к данным вне Tavern.',
             'АДМИНИСТРАТИВНЫЕ ИНСТРУМЕНТЫ: доступны только те инструменты, которые зарегистрированы в текущем сеансе. Проверяй их результат и никогда не утверждай, что действие выполнено без подтверждения успешного результата.'
         ].join('\n\n');
