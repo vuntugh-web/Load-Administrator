@@ -98,7 +98,7 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
             ].join('\n\n');
             const raw=await generateQuietPrompt({quietPrompt:prompt});
             const decision=parseDecision(raw);
-            if(decision.mood)world?.setMood?.(decision.mood,String(decision.inner_state||'Автономное решение Load').slice(0,500));
+            if(decision.mood){try{world?.setMood?.(decision.mood,String(decision.inner_state||'Автономное решение Load').slice(0,500));}catch(error){storage.addEvent?.({type:'AGENT_MOOD_REJECTED',timestamp:now(),summary:String(error?.message||error).slice(0,200)});}}
             const results=[];
             for(const item of decision.actions.slice(0,Math.max(1,Math.min(3,Number(cfg.maxActionsPerDecision)||2)))){
                 if(!item||!ALLOWED_ACTIONS.includes(item.type))continue;
