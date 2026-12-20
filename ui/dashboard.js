@@ -17,6 +17,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     </div>
     <div class="la-admin-form">
       <label>Минимальный интервал решений (сек.) <input id="la-agent-interval" type="number" min="15" max="3600" value="90"></label>
+      <label>Самостоятельное пробуждение (мин.) <input id="la-agent-wake-interval" type="number" min="3" max="180" value="15"></label>
       <label>Максимум решений в час <input id="la-agent-hour-limit" type="number" min="1" max="60" value="18"></label>
       <button data-a="agent-wake">Разбудить Load и обработать накопленные события</button>
     </div>
@@ -95,6 +96,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
             root.querySelector('#la-agent-appearance').checked=cfg.allowAppearanceChanges!==false;
             root.querySelector('#la-agent-interval').value=String(Math.round((cfg.minDecisionIntervalMs||90000)/1000));
             root.querySelector('#la-agent-hour-limit').value=String(cfg.maxDecisionsPerHour||18);
+            root.querySelector('#la-agent-wake-interval').value=String(Math.round((cfg.idleWakeIntervalMs||900000)/60000));
             root.querySelector('#la-agent-status').innerHTML='<b>Состояние:</b> '+esc(st.online?'наблюдает':'остановлен')+' · <b>Очередь:</b> '+st.queued+' · <b>Событий:</b> '+st.events+'<br><small>Последнее решение: '+esc(st.lastDecisionAt?new Date(st.lastDecisionAt).toLocaleString('ru-RU'):'ещё не принималось')+'</small>';
         }
         root.querySelector('#la-auto-inject').checked=binding.getPreferences().autoInject;
@@ -139,6 +141,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         if(e.target.id==='la-agent-appearance')autonomousAgent?.updateConfig({allowAppearanceChanges:e.target.checked});
         if(e.target.id==='la-agent-interval')autonomousAgent?.updateConfig({minDecisionIntervalMs:Math.max(15000,Math.min(3600000,Number(e.target.value)||90)*1000)});
         if(e.target.id==='la-agent-hour-limit')autonomousAgent?.updateConfig({maxDecisionsPerHour:Math.max(1,Math.min(60,Number(e.target.value)||18))});
+        if(e.target.id==='la-agent-wake-interval')autonomousAgent?.updateConfig({idleWakeIntervalMs:Math.max(3,Math.min(180,Number(e.target.value)||15))*60000});
         if(e.target.id==='la-chat-limit')localStorage.setItem('load-administrator-chat-limit',String(Math.max(1,Math.min(30,Number(e.target.value)||5))));
     });
     root.addEventListener('click',async e=>{
