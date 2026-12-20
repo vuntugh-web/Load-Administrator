@@ -20,7 +20,7 @@ function setPath(root,parts,value){
     for(const part of parts.slice(0,-1)){if(!node[part]||typeof node[part]!=='object'||Array.isArray(node[part]))node[part]={};node=node[part];}
     node[parts.at(-1)]=value;
 }
-export function createTavernControl({context,storage,adminActions,world,reminders,openOwnChat}){
+export function createTavernControl({context,storage,adminActions,world,reminders,openOwnChat,binding}){
     const live=()=>globalThis.SillyTavern?.getContext?.()||context;
     const style=(id,css)=>{let el=document.getElementById(id);if(!el){el=document.createElement('style');el.id=id;document.head.append(el);}el.textContent=css;};
     function snapshot(){
@@ -86,7 +86,7 @@ export function createTavernControl({context,storage,adminActions,world,reminder
             case 'edit_own_card':
             case 'edit_character_card':{
                 if(cfg.allowCardEdits===false)throw new Error('Автономное редактирование карточек отключено.');
-                const avatar=type==='edit_own_card'?String(storage.get().binding?.avatar||params.avatar||''):String(params.avatar||'');
+                const avatar=type==='edit_own_card'?String(binding?.get?.()?.avatar||params.avatar||''):String(params.avatar||'');
                 const field=String(params.field||'');
                 if(!ALLOWED_CARD_FIELDS.has(field))throw new Error('Поле карточки не входит в разрешённый список.');
                 return adminActions.executeDirect('editCard',{avatar_url:avatar,field,value:String(params.value||'')});
