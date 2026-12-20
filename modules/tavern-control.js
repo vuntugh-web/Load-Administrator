@@ -1,5 +1,5 @@
 const FORBIDDEN_KEY=/(api.?key|token|secret|password|authorization|credential|private.?key)/i;
-const SAFE_SCOPES=new Set(['powerUserSettings','extensionSettings']);
+const SAFE_SCOPES=new Set(['powerUserSettings','extensionSettings','chatCompletionSettings','textCompletionSettings']);
 const ALLOWED_CARD_FIELDS=new Set(['description','personality','scenario','first_mes','mes_example','creator_notes','creator','tags','system_prompt','post_history_instructions']);
 function clone(value){return structuredClone(value);}
 function clean(value,depth=0){
@@ -59,7 +59,7 @@ export function createTavernControl({context,storage,adminActions,world,reminder
     }
     async function setSetting(params){
         const c=live(),scope=String(params.scope||''),parts=pathParts(params.path);
-        if(!SAFE_SCOPES.has(scope))throw new Error('Разрешено изменять только powerUserSettings и extensionSettings.');
+        if(!SAFE_SCOPES.has(scope))throw new Error('Разрешено изменять только настройки SillyTavern, пользовательские настройки и настройки расширений.');
         const root=c[scope];if(!root||typeof root!=='object')throw new Error('Настройки '+scope+' недоступны.');
         const before=clone(root);setPath(root,parts,params.value);
         try{
@@ -104,8 +104,20 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 if(typeof c.saveSettingsDebounced==='function')c.saveSettingsDebounced();else throw new Error('Нет API сохранения пользовательских настроек.');
                 return {message:'Персона обновлена.'};
             }
-            case 'edit_preset':
-                throw new Error('Редактирование активного пресета требует отдельного адаптера конкретного API-пресета; расширение не будет притворяться, что обычное поле настроек изменило пресет.');
+            case 'edit_preset':{
+                if(cfg.allowPresetEdits===false)throw new Error('Автономное редактирование пресетов отключено.');
+                const c=live(),pm=c.getPresetManager?.();
+                if(!pm)throw new Error('Менеджер пресетов недоступен для текущего API.');
+                const name=pm.getSelectedPresetName?.();
+                if(!name)throw new Error('Не выбран пресет для редактирования.');
+                const preset=pm.getPresetSettings?.(name);
+                if(!preset||typeof preset!=='object')throw new Error('Не удалось прочитать текущий пресет.');
+                const before=clone(preset),parts=pathParts(params.path);
+                setPath(preset,parts,params.value);
+                storage.addBackup?.({kind:'preset',target:pm.apiId+':'+name,content:JSON.stringify(before),contentType:'application/json'});
+                await pm.savePreset(name,preset);
+                return {message:'Пресет «'+name+'» обновлён: '+parts.join('.')};
+            }
             case 'open_own_chat':
                 if(!cfg.allowChatNavigation)throw new Error('Автономная навигация отключена.');
                 return openOwnChat();
