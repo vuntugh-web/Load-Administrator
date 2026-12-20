@@ -22,7 +22,7 @@ function setPath(root,parts,value){
     for(const part of parts.slice(0,-1)){if(!node[part]||typeof node[part]!=='object'||Array.isArray(node[part]))node[part]={};node=node[part];}
     node[parts.at(-1)]=value;
 }
-export function createTavernControl({context,storage,adminActions,world,reminders,openOwnChat,binding,getUserAvatars,setUserAvatar,capabilities}){
+export function createTavernControl({context,storage,archiveDb,adminActions,world,reminders,openOwnChat,binding,getUserAvatars,setUserAvatar,capabilities}){
     const live=()=>globalThis.SillyTavern?.getContext?.()||context;
     const requireCapability=id=>{if(capabilities&&!capabilities.allows(id))throw new Error('Полномочие отключено: '+id);};
     const style=(id,css)=>{let el=document.getElementById(id);if(!el){el=document.createElement('style');el.id=id;document.head.append(el);}el.textContent=css;};
