@@ -31,8 +31,10 @@ export function createCharacterBinding(storage, archiveDb, capabilities=null, pr
         const liveContext=globalThis.SillyTavern?.getContext?.()||tavernContext;
         const activeMessages=Array.isArray(liveContext?.chat)?liveContext.chat.map((m,index)=>({index,author:String(m?.name||(m?.is_user?'Пользователь':'Персонаж')),isUser:Boolean(m?.is_user),isSystem:Boolean(m?.is_system),text:String(m?.mes||'').slice(0,280)})).slice(-24):[];
         const activeChatContext=activeMessages.length?'ТЕКУЩИЙ ОТКРЫТЫЙ ЧАТ (индексы точны для инструмента deleteMessage):\n'+activeMessages.map(m=>'['+m.index+'] '+(m.isSystem?'Система':m.isUser?'Пользователь':m.author)+': '+m.text).join('\n'):'Текущий чат пуст или недоступен.';
-        const messages=chats.slice().sort((a,z)=>(z.indexedAt||0)-(a.indexedAt||0))
-            .flatMap(c=>(c.messages||[]).slice(-20).map(m=>({character:c.characterName||'Персонаж',isUser:Boolean(m.isUser),text:String(m.text||'').slice(0,350)}))).slice(0,35);
+        const recentChats=chats.slice().sort((a,z)=>Number(z.lastMessageAt||z.indexedAt||0)-Number(a.lastMessageAt||a.indexedAt||0));
+        const perCharacter=new Map();
+        const selectedChats=recentChats.filter(chat=>{const key=chat.characterAvatar||chat.characterName||'unknown';const count=perCharacter.get(key)||0;if(count>=5)return false;perCharacter.set(key,count+1);return true;}).slice(0,40);
+        const messages=selectedChats.flatMap(c=>(c.messages||[]).slice(-12).map(m=>({character:c.characterName||'Персонаж',chat:c.fileName||'чат',isUser:Boolean(m.isUser),text:String(m.text||'').slice(0,450)}))).slice(-100);
         const permissions=capabilities?.get?.()||{};
         const time=presence?.snapshot?.()||null;
         const timeContext=time?[
@@ -61,7 +63,7 @@ export function createCharacterBinding(storage, archiveDb, capabilities=null, pr
             'КАРТОЧКИ ПЕРСОНАЖЕЙ И ИХ ОПИСАНИЯ:',characters||'Карточки не проиндексированы.',
             'СКРЫТЫЕ ПЕРСОНЫ И ЛИЧНЫЕ ИНСТРУКЦИИ LOAD:',hidden||'Нет активных скрытых персон.',
             'ДНЕВНИК И САМОРАЗВИТИЕ LOAD:',selfNotes||'Личных записей пока нет.',
-            'ФРАГМЕНТЫ АРХИВА:',archive||'Переписки не проиндексированы.',
+            'ПОСЛЕДНИЕ ЧАТЫ С ДРУГИМИ ПЕРСОНАЖАМИ (до 5 последних чатов на карточку, если они были проиндексированы):',archive||'Переписки не проиндексированы.',
             'ПРАВИЛО: сведения могут быть неполными. Отделяй подтверждённые факты от догадок. Не заявляй о доступе к данным вне Tavern.',
             'АДМИНИСТРАТИВНЫЕ ИНСТРУМЕНТЫ: доступны только те инструменты, которые зарегистрированы в текущем сеансе. Проверяй их результат и никогда не утверждай, что действие выполнено без подтверждения успешного результата.'
         ].join('\n\n');
