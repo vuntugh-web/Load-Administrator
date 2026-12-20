@@ -114,3 +114,8 @@
 #load-companion-panel label{display:flex;justify-content:space-between;align-items:center;padding:8px}
 #load-companion-panel .lac-empty{text-align:center;opacity:.6;padding:20px}
 @media(max-width:600px){#load-companion-launcher{width:68px;height:68px;right:12px;bottom:82px}#load-companion-panel{right:8px;bottom:156px;width:calc(100vw - 16px)}}
+
+.la-companion-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;margin:8px 0 14px;border:1px solid #9876c9;border-radius:9px;background:rgba(111,78,139,.16)}
+.la-companion-controls b{color:#d9c4ed}
+.la-companion-controls span{font-size:.82em;opacity:.75;flex:1 1 100%}
+.la-companion-controls button{padding:8px 12px;border:1px solid #9876c9;border-radius:7px;background:rgba(111,78,139,.3);color:inherit}
