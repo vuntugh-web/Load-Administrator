@@ -12,7 +12,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <div class="la-options"><label><input type="checkbox" id="la-auto-inject"> Автоматически добавлять память Load в запросы к привязанной карточке</label><label><input type="checkbox" id="la-auto-sync"> Автоматически сохранять новые сообщения в локальный архив</label></div>
     <button class="menu_button" data-a="analyze">Load, проанализируй мои архивы</button>
 
-    <h4>Способности и полномочия Load</h4>
+    <h4>Чужие чаты и архивы</h4><div class="la-admin-form"><label>Последних чатов на каждого персонажа <input id="la-chat-limit" type="number" min="1" max="30" value="5"></label><small>Load индексирует только выбранное число самых новых чатов каждой карточки, включая переписки с другими ботами.</small></div>\n    <h4>Способности и полномочия Load</h4>
     <p class="la-help">Каждую способность можно отключить отдельно. Удалённые сообщения сохраняются в резервной копии и могут быть восстановлены.</p>
     <div id="la-capabilities" class="la-capabilities"></div>
     <h4>Оформление Tavern</h4>
@@ -134,8 +134,8 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
             if(b.dataset.a==='personas'){const r=onScanPersonas();storage.setPersonas(r);toastr.success(`Проиндексировано персон: ${r.length}.`);}
             if(b.dataset.a==='archives'){
                 root.querySelector('#la-progress').textContent='Сканирую архивы…';
-                const r=await onScanArchives(p=>root.querySelector('#la-progress').textContent=`${({listing:'Получаю список архивов',indexing:'Индексирую переписки'}[p.phase]||p.phase)}: ${p.character||''} · ${p.indexedChats}/${p.totalChats}`);
-                root.querySelector('#la-progress').textContent=`Завершено: ${r.indexedChats}/${r.totalChats}; ошибок: ${r.failedChats}.`;
+                const limit=Math.max(1,Math.min(30,Number(root.querySelector('#la-chat-limit').value)||5));\n                const r=await onScanArchives(p=>root.querySelector('#la-progress').textContent=`${({listing:'Получаю список архивов',indexing:'Индексирую переписки'}[p.phase]||p.phase)}: ${p.character||''} · ${p.indexedChats}/${p.totalChats}`,limit);
+                root.querySelector('#la-progress').textContent=`Завершено: ${r.indexedChats}/${r.totalChats} (до ${r.chatsPerCharacter} на персонажа); ошибок: ${r.failedChats}.`;
                 toastr.success(`Проиндексировано чатов: ${r.indexedChats}.`);
             }
             if(b.dataset.a==='bind'){
