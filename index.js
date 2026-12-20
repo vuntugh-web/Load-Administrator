@@ -76,6 +76,15 @@ jQuery(async () => {
     presenceInstance=createPresenceTracker(storage);
     const world=createCompanionWorld(storage,archiveDb);
     world.markVisit(presenceInstance.snapshot());
+    // Mount the companion immediately, before dashboard construction or any async work.
+    // The floating Load button must remain available even if the admin dashboard fails.
+    try {
+        unmountCompanion?.();
+        unmountCompanion=mountLoadCompanion({storage,world,onOpenChat:()=>actionToolInstance?.openOwnChat()});
+        console.info('[Load Administrator] Floating companion mounted.');
+    } catch(error) {
+        console.error('[Load Administrator] Floating companion mount failed:',error);
+    }
     const privateSpace=createPrivateSpace(storage);
     const adminActions=createAdminActions({storage,privateSpace,capabilities,context,archiveDb});
     const binding=createCharacterBinding(storage,archiveDb,capabilities,presenceInstance,context,world);
@@ -162,7 +171,6 @@ jQuery(async () => {
     });
     const host=document.querySelector('#extensions_settings2');
     if(host)host.append(panel);
-    unmountCompanion=mountLoadCompanion({storage,world,onOpenChat:()=>actionToolInstance?.openOwnChat()});
     world.syncRelations().catch(error=>console.warn('[Load] Relation graph sync failed:',error));
     const menu=document.querySelector('#extensionsMenu');
     if(menu && !document.querySelector('#load-admin-menu-button')) {
