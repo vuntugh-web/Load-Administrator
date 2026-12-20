@@ -1,9 +1,9 @@
 const KEY = 'load-administrator:v2';
 const empty = () => ({
-  version: 5,
+  version: 6,
   scans: [], characters: [], personas: [], events: [], notes: [], memories: [],
   pendingActions: [], proposals: [], hiddenPersonas: [], journal: [], auditLog: [],
-  backups: [], companionInbox: [], plans: [],
+  backups: [], companionInbox: [], plans: [], scheduledTasks: [], changeHistory: [],
   identity: { personalityVersion: 1, traits: {}, habits: [], preferences: [] },
   state: { mood: 'calm', emotions: {}, lastActivity: null, lastVisit: null },
   relationships: { characters: {}, history: [] },
@@ -13,8 +13,8 @@ const empty = () => ({
 function normalize(input) {
   const base = empty();
   const data = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
-  const arrays = ['scans','characters','personas','events','notes','memories','pendingActions','proposals','hiddenPersonas','journal','auditLog','backups','companionInbox','plans'];
-  const result = { ...base, ...data, version: 5 };
+  const arrays = ['scans','characters','personas','events','notes','memories','pendingActions','proposals','hiddenPersonas','journal','auditLog','backups','companionInbox','plans','scheduledTasks','changeHistory'];
+  const result = { ...base, ...data, version: 6 };
   for (const key of arrays) result[key] = Array.isArray(data[key]) ? data[key] : [];
   result.identity = { ...base.identity, ...(data.identity || {}) };
   result.state = { ...base.state, ...(data.state || {}) };
