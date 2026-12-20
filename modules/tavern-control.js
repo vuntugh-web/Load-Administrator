@@ -20,7 +20,7 @@ function setPath(root,parts,value){
     for(const part of parts.slice(0,-1)){if(!node[part]||typeof node[part]!=='object'||Array.isArray(node[part]))node[part]={};node=node[part];}
     node[parts.at(-1)]=value;
 }
-export function createTavernControl({context,storage,adminActions,world,reminders}){
+export function createTavernControl({context,storage,adminActions,world,reminders,openOwnChat}){
     const live=()=>globalThis.SillyTavern?.getContext?.()||context;
     const style=(id,css)=>{let el=document.getElementById(id);if(!el){el=document.createElement('style');el.id=id;document.head.append(el);}el.textContent=css;};
     function snapshot(){
@@ -108,7 +108,7 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 throw new Error('Редактирование активного пресета требует отдельного адаптера конкретного API-пресета; расширение не будет притворяться, что обычное поле настроек изменило пресет.');
             case 'open_own_chat':
                 if(!cfg.allowChatNavigation)throw new Error('Автономная навигация отключена.');
-                return actions.openOwnChat();
+                return openOwnChat();
             case 'open_chat':
                 if(!cfg.allowChatNavigation)throw new Error('Автономная навигация отключена.');
                 return openChat(params);
