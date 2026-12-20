@@ -1,62 +1,51 @@
-export function mountLoadCompanion({storage,onOpenChat}) {
- const old=document.getElementById('load-companion-launcher'); if(old)old.remove();
- const launcher=document.createElement('button');
- launcher.id='load-companion-launcher'; launcher.type='button'; launcher.title='Открыть личные записки Load';
- launcher.innerHTML='<span class="lac-avatar"><span class="lac-hair"></span><span class="lac-eyes">◕ ◕</span><span class="lac-mouth">⌣</span></span><i class="lac-dot"></i>';
- const panel=document.createElement('section'); panel.id='load-companion-panel'; panel.hidden=true;
- panel.innerHTML='<header><b>Load</b><button type="button" data-lac-close>×</button></header><p class="lac-sub">Он кое-что оставил.</p><div class="lac-items"></div><button type="button" class="lac-chat">Открыть чат Load</button>';
+const STICKERS=['soft-smile','happy','delighted','shy','blushing','flustered','smug','teasing','scheming','angry','frustrated','pouting','sulking','withdrawn','crying','sleepy','drowsy','cozy','quiet','confused','surprised','hiding','menacing','drinking'];
+const MOOD_STICKER={calm:'soft-smile',happy:'happy',shy:'shy',angry:'angry',jealous:'menacing',sad:'crying',sleepy:'sleepy',smug:'smug',curious:'scheming',withdrawn:'withdrawn',confused:'confused',delighted:'delighted',pouting:'pouting',cozy:'cozy',flustered:'flustered'};
+const KEY='load-administrator-companion-position-v1';
+export function mountLoadCompanion({storage,world,onOpenChat}){
+ document.getElementById('load-companion-launcher')?.remove();document.getElementById('load-companion-panel')?.remove();
+ const launcher=document.createElement('button');launcher.id='load-companion-launcher';launcher.type='button';launcher.setAttribute('aria-label','Открыть личное пространство Load');
+ const panel=document.createElement('section');panel.id='load-companion-panel';panel.hidden=true;
+ panel.innerHTML='<header><b>LOAD · PRIVATE SPACE</b><button type="button" data-close aria-label="Закрыть">×</button></header><nav class="lac-tabs"></nav><main class="lac-content"></main><footer><button type="button" data-chat>Открыть чат Load</button></footer>';
  document.body.append(launcher,panel);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const moods={
-  calm:{eyes:'◕ ◕',mouth:'⌣',title:'Load спокоен'},
-  happy:{eyes:'^ ^',mouth:'ᴗ',title:'Load доволен'},
-  shy:{eyes:'˶ ˶',mouth:'ᴗ',title:'Load смущён'},
-  angry:{eyes:'╬ ╬',mouth:'﹏',title:'Load раздражён'},
-  jealous:{eyes:'◣ ◢',mouth:'⌁',title:'Load ревнует'},
-  sad:{eyes:'╥ ╥',mouth:'︵',title:'Load расстроен'},
-  sleepy:{eyes:'－ －',mouth:'ᴗ',title:'Load сонный'},
-  smug:{eyes:'¬ ¬',mouth:'⌣',title:'Load самодоволен'},
-  curious:{eyes:'◉ ◉',mouth:'o',title:'Load заинтересован'}
- };
- const detectMood=()=>{
-  let text='';
-  try{const chat=globalThis.SillyTavern?.getContext?.()?.chat||[];for(let i=chat.length-1;i>=0;i--){if(chat[i]&&!chat[i].is_user&&!chat[i].is_system){text=String(chat[i].mes||'').slice(-2400);break;}}}catch{}
-  const t=text.toLowerCase();
-  let mood='calm';
-  if(/ревную|ревность|jealous|possessive|не отдам|только мой|моя/.test(t))mood='jealous';
-  else if(/злюсь|раздраж|сердит|angry|furious|ненавиж/.test(t))mood='angry';
-  else if(/скучал|рад тебя|счастлив|улыб|обнима|люблю|missed you|happy/.test(t))mood='happy';
-  else if(/смущ|покрасн|неловко|blush|fluster/.test(t))mood='shy';
-  else if(/груст|печал|одинок|sad|hurt/.test(t))mood='sad';
-  else if(/спать|устал|сонн|sleepy|tired/.test(t))mood='sleepy';
-  else if(/хм|доволен собой|самодовол|smirk|amused/.test(t))mood='smug';
-  else if(/почему|интересно|любопыт|вопрос|curious/.test(t))mood='curious';
-  else {const hour=new Date().getHours();mood=hour>=0&&hour<6?'sleepy':(Math.floor(Date.now()/1800000)%5===0?'smug':'calm');}
-  return mood;
- };
- const applyMood=()=>{
-  const mood=detectMood(), data=moods[mood]||moods.calm;
-  launcher.dataset.mood=mood;launcher.title=data.title+' · открыть записки';
-  launcher.querySelector('.lac-eyes').textContent=data.eyes;
-  launcher.querySelector('.lac-mouth').textContent=data.mouth;
- };
- const render=()=>{
-  const items=storage.get().companionInbox||[];
-  panel.querySelector('.lac-items').innerHTML=items.length?items.slice(0,30).map(item=>{
-   const opts=item.kind==='choice'?(item.options||[]).map((x,i)=>'<button type="button" data-lac-choice="'+esc(item.id)+'" data-lac-index="'+i+'" '+(item.status==='chosen'?'disabled':'')+'>'+esc(x)+'</button>').join(''):'';
-   return '<article class="lac-item"><small>'+new Date(item.createdAt).toLocaleString('ru-RU')+'</small><b>'+esc(item.title)+'</b><p>'+esc(item.text)+'</p>'+opts+(item.status==='chosen'?'<em>Выбрано: '+esc(item.chosenOption)+'</em>':'')+'</article>';
-  }).join(''):'<p class="lac-empty">Пока тихо. Load ещё ничего не оставил.</p>';
-  launcher.classList.toggle('has-new',items.some(x=>x.status==='new'));
-  applyMood();
- };
- launcher.addEventListener('click',()=>{panel.hidden=!panel.hidden;render();});
+ const tabs=[['home','Главная'],['letters','Письма'],['diary','Дневник'],['secrets','Секреты'],['calendar','Календарь'],['relations','Отношения'],['gallery','Стикеры'],['appearance','Внешность'],['lore','История']];
+ let active='home';
+ const sticker=(name,cls='')=>'<span class="lac-sticker '+cls+'" data-sticker="'+esc(name)+'" role="img" aria-label="'+esc(name)+'"></span>';
+ function setImage(){const d=world.get(),mood=d.mood||'calm',name=d.appearance?.sticker||MOOD_STICKER[mood]||'soft-smile';launcher.dataset.mood=mood;launcher.innerHTML=sticker(name,'lac-face')+'<i class="lac-dot"></i>';launcher.title='Load · '+mood+' · нажми, чтобы открыть';}
+ function row(title,text,date,extra=''){return '<article class="lac-entry"><small>'+esc(date?new Date(date).toLocaleString('ru-RU'):'')+'</small><b>'+esc(title)+'</b><p>'+esc(text)+'</p>'+extra+'</article>';}
+ function render(){
+  const d=world.get(),content=panel.querySelector('.lac-content');
+  panel.querySelector('.lac-tabs').innerHTML=tabs.map(([id,label])=>'<button type="button" data-tab="'+id+'" class="'+(active===id?'active':'')+'">'+label+'</button>').join('');
+  const list=(items)=>items?.length?items.map(x=>row(x.title,x.text||x.reason,x.createdAt||x.at)).join(''):'<p class="lac-empty">Здесь пока пусто.</p>';
+  if(active==='home')content.innerHTML='<div class="lac-profile">'+sticker(d.appearance?.sticker||MOOD_STICKER[d.mood]||'soft-smile')+'<div><b>Load</b><small>'+esc(d.mood||'calm')+' · '+esc(d.moodReason||'Наблюдает.')+'</small><small>Характер: привязанность '+d.traits.attached+' · любопытство '+d.traits.curious+' · ревность '+d.traits.jealous+'</small></div></div><div class="lac-quick"><button data-tab="letters">Письма ('+(d.letters||[]).length+')</button><button data-tab="diary">Записи ('+(d.diary||[]).length+')</button><button data-tab="secrets">Секреты ('+(d.secrets||[]).length+')</button></div>'+list((d.events||[]).filter(x=>x.at>=Date.now()).slice(0,3))+'<p class="lac-muted">Он может оставлять здесь сообщения, события и предложения. Часть записей создаётся только после обращения к его инструментам.</p>';
+  if(active==='letters')content.innerHTML=list(d.letters)+ (d.letters?.some(x=>!x.read)?'<button data-read-all>Отметить письма прочитанными</button>':'');
+  if(active==='diary')content.innerHTML=list(d.diary);
+  if(active==='secrets')content.innerHTML=(d.secrets||[]).map(x=>row(x.title,x.revealed?x.text:'Содержимое скрыто. Нажми, чтобы открыть.',x.createdAt,'<button data-reveal="'+esc(x.id)+'">'+(x.revealed?'Скрыть':'Открыть')+'</button>')).join('')||'<p class="lac-empty">Секретов пока нет.</p>'+(d.puzzles||[]).map(x=>'<article class="lac-entry"><b>'+esc(x.title)+'</b><p>'+esc(x.text)+'</p><input data-answer="'+esc(x.id)+'" placeholder="Твой ответ"><button data-solve="'+esc(x.id)+'">Ответить</button>'+(x.solved?'<small>Разгадано.</small>':'')+'</article>').join('');
+  if(active==='calendar')content.innerHTML=list([...(d.events||[]),...(d.calendar||[])].sort((a,b)=>(a.at||0)-(b.at||0)));
+  if(active==='relations')content.innerHTML='<div class="lac-graph">'+Object.entries(d.relations||{}).map(([name,r])=>'<div class="lac-node"><b>'+esc(name)+'</b><small>'+esc(r.chatCount||r.interactionCount||0)+' чатов · '+esc(r.messageCount||0)+' сообщений</small></div>').join('')+'</div><p class="lac-muted">Граф строится по проиндексированным чатам, не по догадкам.</p>';
+  if(active==='gallery')content.innerHTML='<div class="lac-gallery">'+STICKERS.map(s=>'<button data-sticker-choice="'+s+'" title="'+s+'">'+sticker(s)+'</button>').join('')+'</div>';
+  if(active==='appearance')content.innerHTML='<p>Выражение лица</p><div class="lac-gallery">'+STICKERS.map(s=>'<button data-sticker-choice="'+s+'">'+sticker(s)+'</button>').join('')+'</div><label>Цвет акцента <input type="color" id="lac-accent" value="'+esc(d.appearance?.accent||'#9876c9')+'"></label><button data-save-appearance>Сохранить оформление</button>';
+  if(active==='lore')content.innerHTML=list(d.lore)+'<h4>Метаосознание</h4><p class="lac-muted">Load знает, что живёт в SillyTavern как карточка и расширение. Его память ограничена локальными данными, архивами и доступными инструментами.</p>';
+ }
+ const restore=()=>{try{const p=JSON.parse(localStorage.getItem(KEY)||'null');if(p){launcher.style.left=p.left;launcher.style.top=p.top;launcher.style.right='auto';launcher.style.bottom='auto';}}catch{}};
+ let dragging=null,moved=false;
+ launcher.addEventListener('pointerdown',e=>{dragging={x:e.clientX,y:e.clientY,left:launcher.getBoundingClientRect().left,top:launcher.getBoundingClientRect().top};moved=false;launcher.setPointerCapture(e.pointerId);});
+ launcher.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-dragging.x,dy=e.clientY-dragging.y;if(Math.abs(dx)+Math.abs(dy)>7)moved=true;if(moved){const left=Math.max(0,Math.min(innerWidth-62,dragging.left+dx)),top=Math.max(0,Math.min(innerHeight-62,dragging.top+dy));launcher.style.left=left+'px';launcher.style.top=top+'px';launcher.style.right='auto';launcher.style.bottom='auto';}});
+ launcher.addEventListener('pointerup',()=>{if(moved)localStorage.setItem(KEY,JSON.stringify({left:launcher.style.left,top:launcher.style.top}));else{panel.hidden=!panel.hidden;render();}dragging=null;});
+ launcher.addEventListener('pointercancel',()=>{dragging=null;});
  panel.addEventListener('click',async e=>{
-  if(e.target.closest('[data-lac-close]')){panel.hidden=true;return;}
-  const choice=e.target.closest('[data-lac-choice]');
-  if(choice){const item=(storage.get().companionInbox||[]).find(x=>x.id===choice.dataset.lacChoice);const selected=item?.options?.[Number(choice.dataset.lacIndex)];if(item&&selected){storage.updateCompanionItem(item.id,{status:'chosen',chosenOption:selected});render();if(typeof toastr!=='undefined')toastr.info('Load узнает о твоём выборе при следующем обращении к его чату.');}return;}
-  if(e.target.closest('.lac-chat')){try{const result=await onOpenChat?.();if(typeof toastr!=='undefined')toastr.success(result?.message||'');}catch(err){if(typeof toastr!=='undefined')toastr.error(err.message||'Не удалось открыть чат Load.');}}
+  const tab=e.target.closest('[data-tab]');if(tab){active=tab.dataset.tab;render();return;}
+  if(e.target.closest('[data-close]')){panel.hidden=true;return;}
+  if(e.target.closest('[data-chat]')){try{await onOpenChat?.();}catch(err){if(globalThis.toastr)toastr.error(err.message);}return;}
+  const pick=e.target.closest('[data-sticker-choice]');if(pick){world.setAppearance({sticker:pick.dataset.stickerChoice});setImage();render();return;}
+  const reveal=e.target.closest('[data-reveal]');if(reveal){const item=world.get().secrets.find(x=>x.id===reveal.dataset.reveal);if(item){const data=world.get();item.revealed=!item.revealed;localStorage.setItem('load-administrator-world-v1',JSON.stringify(data));render();}return;}
+  if(e.target.closest('[data-read-all]')){world.get().letters.forEach(x=>world.markLetterRead(x.id));render();return;}
+  const solve=e.target.closest('[data-solve]');if(solve){const id=solve.dataset.solve,answer=panel.querySelector('[data-answer="'+id+'"]')?.value;const ok=world.choosePuzzle(id,answer);if(globalThis.toastr)(ok?toastr.success:toastr.info)(ok?'Верно. Load узнает, что ты разгадала загадку.':'Пока неверно.');render();return;}
+  if(e.target.closest('[data-save-appearance]')){const accent=panel.querySelector('#lac-accent').value;world.setAppearance({accent});document.documentElement.style.setProperty('--load-accent',accent);render();}
  });
- render();
- const moodTimer=setInterval(applyMood,60000);
- return ()=>{clearInterval(moodTimer);launcher.remove();panel.remove();};
+ restore();setImage();render();
+ const observer=new MutationObserver(()=>{const context=globalThis.SillyTavern?.getContext?.(),chat=context?.chat||[];const b=storage.get().binding||null;const last=[...chat].reverse().find(m=>m&&!m.is_user&&!m.is_system);if(last){const mood=world.inferMood(last.mes);if(mood&&world.get().mood!==mood){world.setMood(mood,'Выражение последнего сообщения Load');setImage();}}});
+ const chatRoot=document.querySelector('#chat');if(chatRoot)observer.observe(chatRoot,{childList:true,subtree:true});
+ const timer=setInterval(()=>{const ctx=globalThis.SillyTavern?.getContext?.(),last=[...(ctx?.chat||[])].reverse().find(m=>m&&!m.is_user&&!m.is_system);if(last){const mood=world.inferMood(last.mes);if(mood&&world.get().mood!==mood){world.setMood(mood,'Тон последнего сообщения Load');setImage();}}},45000);
+ return()=>{observer.disconnect();clearInterval(timer);launcher.remove();panel.remove();};
 }
