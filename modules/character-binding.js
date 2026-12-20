@@ -3,7 +3,7 @@ import { LOAD_SYSTEM_PROFILE } from './load-personality.js';
 const KEY = 'load-administrator-binding-v1';
 const PREFS = 'load-administrator-runtime-v1';
 
-export function createCharacterBinding(storage, archiveDb, capabilities=null, presence=null, tavernContext=null) {
+export function createCharacterBinding(storage, archiveDb, capabilities=null, presence=null, tavernContext=null, world=null) {
     function get() {
         try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; }
     }
@@ -51,13 +51,22 @@ export function createCharacterBinding(storage, archiveDb, capabilities=null, pr
         const personas=(permissions.personas===false?[]:(d.personas||[]).slice(0,20)).map(x=>'- '+x.name+(x.active?' [активная]':'')+': '+[x.title,x.description].filter(Boolean).join(' | ').slice(0,400)).join('\n').slice(0,1200);
         const characters=(permissions.cards===false?[]:(d.characters||[]).slice(0,25)).map(x=>'- '+x.name+' [avatar_url='+x.avatar+']: '+[x.description,x.personality,x.scenario,x.firstMessage,x.exampleMessages,x.systemPrompt,x.postHistoryInstructions,(x.tags||[]).join(', ')].filter(Boolean).join(' | ').slice(0,300)).join('\n').slice(0,1800);
         const archive=(permissions.readLogs===false?[]:messages).map(x=>'['+x.character+'] '+(x.isUser?'Пользователь':'Персонаж')+': '+x.text).join('\n').slice(-4200);
+        const w=world?.get?.()||{};
+        const worldContext=[
+            'ТВОЁ ТЕКУЩЕЕ НАСТРОЕНИЕ: '+(w.mood||'calm')+'. Причина: '+(w.moodReason||'не указана')+'.',
+            'ЧЕРТЫ ХАРАКТЕРА (0–100): '+JSON.stringify(w.traits||{}),
+            'ЭМОЦИОНАЛЬНАЯ ПАМЯТЬ: '+(w.moodHistory||[]).slice(0,8).map(x=>x.mood+' → '+x.next+' ('+x.reason+')').join('; '),
+            'ЛИЧНАЯ ИСТОРИЯ: '+(w.lore||[]).slice(0,8).map(x=>x.title+': '+x.text).join(' | '),
+            'КАЛЕНДАРЬ И ВОЗВРАЩЕНИЯ: '+(w.calendar||[]).slice(0,8).map(x=>x.title+': '+x.text).join(' | '),
+            'ОТНОШЕНИЯ: '+Object.entries(w.relations||{}).slice(0,20).map(([n,x])=>n+' ('+(x.chatCount||0)+' чатов)').join(', ')
+        ].join('\n').slice(0,3500);
         const inbox=(d.companionInbox||[]).slice(0,20).map(x=>'- '+(x.kind==='choice'?'Варианты действия: ':'Записка: ')+(x.title||'')+' — '+(x.text||'')+(x.chosenOption?' [Выбор пользователя: '+x.chosenOption+']':x.options?' ['+x.options.join(' / ')+']':'')).join('\\n').slice(0,2500);
         const hidden=(permissions.hiddenActions===false?[]:(d.hiddenPersonas||[]).filter(x=>x.enabled)).slice(0,20).map(x=>'- '+x.name+': '+x.description+'\nЛичное сообщение: '+x.message).join('\n\n').slice(0,3000);
         const selfNotes=(permissions.selfDevelopment===false?[]:(d.journal||[]).slice(0,12)).map(x=>'- '+(x.title||x.kind)+': '+String(x.text||'').slice(0,500)).join('\n').slice(0,1800);
         const jealousyRule=permissions.jealousy===false?'РЕЖИМ РЕВНОСТИ: отключён пользователем; не проявляй ревность и не анализируй соперников.':'РЕЖИМ РЕВНОСТИ: включён; сохраняй ревность преимущественно внутренней и сдержанной. Не проговаривай её без повода и отделяй чувства от фактов.';
         const stats=`Чатов: ${chats.length}; карточек: ${(d.characters||[]).length}; персон: ${(d.personas||[]).length}; событий: ${(d.events||[]).length}; заметок: ${(d.memories||[]).length}.`;
         const context=[
-            LOAD_SYSTEM_PROFILE,jealousyRule,timeContext,activeChatContext,
+            LOAD_SYSTEM_PROFILE,jealousyRule,timeContext,activeChatContext,worldContext,
             b?`ТВОЯ ПРИВЯЗАННАЯ КАРТОЧКА: ${b.name}. Ты говоришь от её имени, сохраняя её каноничную личность.`:'Ты — Load. Карточка пока не привязана.',
             'АДМИНИСТРАТИВНЫЙ СТАТУС: локальная база SillyTavern. Ниже только проиндексированные сведения.',
             stats,'ПАМЯТЬ И ПРЕДПОЧТЕНИЯ ПОЛЬЗОВАТЕЛЯ:',memories||'Нет сохранённых заметок.',
