@@ -62,7 +62,7 @@ jQuery(async () => {
     reminderInstance?.destroy();presenceInstance?.destroy();unregisterLoadTool?.();unregisterActionTool?.();unmountCompanion?.();
     liveSyncInstance=null;autonomousAgentInstance=null;archiveWatcherInstance=null;observerInstance=null;reminderInstance=null;presenceInstance=null;actionToolInstance=null;unregisterLoadTool=null;unregisterActionTool=null;unmountCompanion=null;
     // Reinitialization must rebuild the agent core, not return early because an old panel exists.
-    document.querySelector('#load-admin-root')?.remove();
+    const staleRoot=document.querySelector('#load-admin-root');staleRoot?.__loadCleanup?.();staleRoot?.remove();
     document.querySelector('#load-admin-menu-button')?.remove();
     document.querySelector('#load-companion-launcher')?.remove();
     document.querySelector('#load-companion-panel')?.remove();
@@ -235,6 +235,7 @@ jQuery(async () => {
 });
 
 export function onDisable() {
+    document.querySelector('#load-admin-root')?.__loadCleanup?.();
     liveSyncInstance?.detach();
     observerInstance?.stop();
     observerInstance=null;
