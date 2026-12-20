@@ -48,7 +48,7 @@ function parseDecision(raw){
     if(!value||!Array.isArray(value.actions))throw new Error('В ответе модели отсутствует массив actions.');
     return value;
 }
-export function createAutonomousAgent({context,storage,world,actions,generateQuietPrompt,getSnapshot,onStatus=()=>{},capabilities}){
+export function createAutonomousAgent({context,storage,world,actions,generateQuietPrompt,getSnapshot,onStatus=()=>{},capabilities,forceChId}){
     const cfg={...DEFAULTS,...(storage.get().autonomy||{})};
     const queue=[];const handlers=[];const decisions=[];
     let timer=null,heartbeat=null,wakeTimer=null,busy=false,stopped=false,lastDecisionAt=0;
@@ -98,7 +98,9 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
                 'СОБЫТИЯ:\n'+batch.map(x=>x.type+' @ '+new Date(x.at).toLocaleString('ru-RU')+' · '+x.detail).join('\n'),
                 'СОСТОЯНИЕ TAVERN И ПАМЯТЬ:\n'+JSON.stringify(snapshot).slice(0,18000)
             ].join('\n\n');
-            const raw=await generateQuietPrompt({quietPrompt:prompt});
+            const characterId=typeof forceChId==='function'?forceChId():null;
+            if(!Number.isInteger(characterId)||characterId<0)throw new Error('Сначала привяжи карточку Load: автономное ядро не будет использовать личность другого бота.');
+            const raw=await generateQuietPrompt({quietPrompt:prompt,forceChId:characterId,quietName:'Load'});
             const decision=parseDecision(raw);
             if(decision.mood){try{world?.setMood?.(decision.mood,String(decision.inner_state||'Автономное решение Load').slice(0,500));}catch(error){storage.addEvent?.({type:'AGENT_MOOD_REJECTED',timestamp:now(),summary:String(error?.message||error).slice(0,200)});}}
             const results=[];
