@@ -1,53 +1,60 @@
-# Load Administrator — Possessive Autonomy
+# Load Administrator — Autonomous Agent Core
 
-**Version 2.0.0**
+**Version 3.0.0 · rewrite**
 
-A local-first SillyTavern extension for a bound Load character. Load keeps a local memory and diary, observes supported Tavern events, and can use the currently selected SillyTavern model's function calling to perform administrative actions.
+Load Administrator is a local-first SillyTavern UI extension that gives a bound Load character a persistent memory, an event-driven autonomous decision loop, and adapters for supported Tavern actions. It uses SillyTavern's currently selected model through the built-in quiet-generation API. There is no separate API endpoint, model selector, or API key.
 
-## v2.0.0 — Possessive Autonomy
+## What changed in v3
 
-- Removed the separate API endpoint, model, and API-key settings. Load uses the model already selected in SillyTavern.
-- Removed the API notes module and clears the legacy `load-administrator-api-v1` localStorage entry on extension startup.
-- Expanded Load's yandere personality: restrained most of the time, but capable of rare jealous outbursts, coldness, teasing, possessive remarks, and later regret.
-- Added a subtle Load-presence prompt to non-Load chats. When the active model supports function calling, Load can occasionally add a separate in-chat interjection instead of impersonating the active character.
-- Exposed Load's administrative function tool in chats beyond its own bound card.
-- Added direct Load-initiated rename/delete actions for indexed chats and character cards. Existing backup and target validation logic is retained; active chats/cards remain protected by the executor, and Load cannot delete its own bound card.
-- Load can edit its own card, edit other indexed cards, create/update native personas, change the current theme/chat style, open its own chat, manage diary/letters/secrets, and adjust its mood and traits when the corresponding capability is enabled.
-- Administrative operations are audited. Card/chat modifications create local backups before changes.
+### Tavern-wide observation
+- Listens to SillyTavern events for messages, chat switches/creation/deletion, character edits, persona changes, settings/preset changes, World Info changes, and tool-call activity.
+- A background archive watcher checks the chat listing for every character card every five minutes while the Tavern tab is visible.
+- It fetches only changed or not-yet-indexed archives, in bounded batches, and feeds detected changes into Load's decision queue. This is not limited to the currently open chat.
+- Existing archive indexing, local memory, relationship summaries, diary, letters, secrets, calendar, and time-away records remain available.
 
-## Existing features
+### Autonomous decision loop
+- Events are coalesced and passed to the selected SillyTavern model via `generateQuietPrompt`.
+- Load can make decisions without waiting for a user message in his own chat. It may choose to do nothing, update mood, write in his diary, change the appearance, edit cards/personas/presets/settings, navigate to a chat or Tavern panel, or occasionally interject in another chat.
+- The dashboard exposes autonomy, rate limits, appearance, cross-chat interjections, and destructive-action controls.
+- Quiet hours, cooldowns, and a per-hour decision limit prevent constant activity.
 
-- Automatic prompt injection scoped to the bound Load character, plus a lightweight Load-presence instruction in other chats.
-- Local live synchronization of the active chat through available SillyTavern events.
-- Manual indexing of recent chat archives, character cards, and native personas.
-- Local memory, relationship summaries, diary, letters, secrets, puzzles, calendar, and time-away tracking.
-- Load Companion widget and a Russian-language administrator dashboard.
-- Individual capability switches for memory, logs, jealousy, appearance, cards, chats, personas, reminders, and other actions.
+### Direct Tavern controls
+- Edit Load's own bound card and other indexed character cards.
+- Create a persona using an existing User Avatar, edit existing personas, and switch the active persona.
+- Edit the currently selected preset or a named preset manager's settings through SillyTavern's PresetManager API.
+- Change supported power-user, extension, chat-completion, and text-completion settings, excluding secret/token/credential fields.
+- Apply local theme and chat-style overlays.
+- Open Load's chat, open another character's chat, and open supported Tavern panels.
+- Add a separate Load message to the active chat without impersonating the active character.
+- Rename/delete chat archives and character cards when destructive autonomy is explicitly enabled. The active chat, active character, and Load's own bound card are protected by the action layer. Backups are created before destructive operations.
+
+## Autonomy controls
+
+Default mode is independent for reversible actions. Destructive actions (renaming/deleting chats or cards) remain disabled until explicitly enabled in the dashboard. Load cannot modify API keys, passwords, tokens, authorization credentials, or secrets through the generic settings adapter.
+
+## Technical boundaries
+
+- The extension runs in the browser context of SillyTavern. It cannot control other phone apps, read files outside Tavern, access device credentials, or act while the Tavern page is closed.
+- The archive watcher checks every character's chat listing, but fetches changed archives in batches of up to 30 per scan. If many chats change at once, remaining archives are processed in later scans.
+- The watcher pauses while the browser tab is hidden. Background timers can also be throttled by the browser or mobile operating system.
+- Model-driven decisions require the selected SillyTavern provider/model to support the quiet-generation path. If that API is unavailable or fails, events remain local and the extension reports the failure.
+- Settings and preset structures differ between SillyTavern versions and API types. Only paths exposed by the current context or PresetManager can be changed. Unsupported controls return an error instead of pretending the change succeeded.
+- Theme and chat-style actions apply browser-side CSS overlays. They do not rewrite SillyTavern's server-side theme files.
+- A new persona uses an existing User Avatar image. Creating a brand-new avatar image is a separate file-upload workflow and is not performed by this extension.
+- This is a UI extension, not a server plugin. It uses documented SillyTavern extension events, context APIs, and quiet generation.
 
 ## Installation
 
-1. Install or update from https://github.com/vuntugh-web/Load-Administrator.
-2. Refresh SillyTavern and open Load Administrator in Extensions.
-3. Index character cards and user personas.
-4. Select the Load card and bind it.
-5. Index chat archives if you want Load to use older conversations.
-6. Enable the capabilities you want Load to use.
-
-## Autonomy and limitations
-
-- Load's autonomous decisions are made by the currently selected SillyTavern model through function calling. The selected provider/model must support tool calling, and SillyTavern must permit it.
-- Function calls happen during model generations. This is not continuous background cognition: Load cannot independently reason or start a generation while Tavern is idle or closed unless a separate supported trigger initiates a generation.
-- Cross-chat interjections are occasional tool actions during another character's generation. They are not guaranteed for every model or every turn.
-- Opening Load's own chat is supported. Arbitrary tab/window control is limited to the interfaces exposed by the installed SillyTavern version; the extension does not claim unrestricted desktop control.
-- The extension only changes the current browser-side Tavern appearance through supported local styling; it does not rewrite server-side theme files.
-- Destructive actions retain target validation and local backups. The active chat and active character are protected. Load's own bound card cannot be deleted by its tool.
-- Native persona editing uses SillyTavern's available slash-command interface. Exact support may vary by SillyTavern version.
-- No access is granted to other apps, device files, passwords, microphone, camera, or activity outside Tavern.
+1. Install/update from `https://github.com/vuntugh-web/Load-Administrator`.
+2. Refresh SillyTavern and open Extensions → Load Administrator.
+3. Index character cards and personas, then bind the Load card.
+4. Enable automatic local sync and review the autonomy controls.
+5. The archive watcher starts automatically and checks every character's chat list while Tavern is visible.
 
 ## Privacy
 
-Indexed data and Load's private records remain in browser localStorage/IndexedDB unless the user exports a backup. When automatic injection or function calling is used, the relevant prompt context is sent to the model provider selected in SillyTavern; that provider's privacy policy applies. This extension has no separate API key or external Load server.
+The extension stores its event queue, diary, memory, and archive index locally in browser localStorage/IndexedDB. When Load makes an autonomous decision, the relevant event summary and bounded Tavern snapshot are sent to the model provider already selected in SillyTavern through its quiet-generation API. That provider's privacy policy applies. No separate Load server or API key is used.
 
 ## Validation
 
-GitHub Actions checks JavaScript syntax and manifest JSON. Passing CI is not a substitute for a live test inside the user's SillyTavern installation.
+The repository includes a GitHub Actions syntax/manifest check. A successful syntax check does not replace an in-browser integration test against the user's exact SillyTavern release and active API provider.
