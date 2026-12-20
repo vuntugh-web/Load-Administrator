@@ -1,43 +1,80 @@
-import { scanAllArchives } from './archive-indexer.js';
-
-export function createArchiveWatcher({context,archiveDb,agent,storage,intervalMs=300000,chatLimit=30}){
-    let timer=null,busy=false,stopped=false,lastScanAt=0;
-    const fingerprint=record=>{
-        const last=record.messages?.at(-1);
-        return [record.messageCount||0,record.lastMessageAt||0,last?.timestamp||0,last?.text||''].join('|');
-    };
+const MESSAGE_LIMIT=12000;
+async function postJson(context,url,body){
+    const headers=context?.getRequestHeaders?.()||{'Content-Type':'application/json'};
+    const response=await fetch(url,{method:'POST',headers,body:JSON.stringify(body),cache:'no-cache'});
+    if(!response.ok)throw new Error(url+' вернул HTTP '+response.status);
+    return response.json();
+}
+function normalize(raw,characterName){
+    const list=Array.isArray(raw)?raw:[];
+    return list.filter((m,i)=>!(i===0&&m&&m.chat_metadata)).map((m,index)=>({
+        index,name:String(m.name||(m.is_user?'User':characterName)),isUser:Boolean(m.is_user),
+        isSystem:Boolean(m.is_system),text:String(m.mes||'').slice(0,MESSAGE_LIMIT),timestamp:m.send_date||null
+    })).filter(x=>x.text.trim());
+}
+export function createArchiveWatcher({context,archiveDb,agent,storage,intervalMs=300000,maxFetchPerScan=25}){
+    let timer=null,busy=false,stopped=false,lastScanAt=0,lastResult=null;
     async function scan(){
         if(stopped||busy||document.visibilityState!=='visible')return {status:'skipped'};
         busy=true;
         try{
-            const before=await archiveDb.all();
-            const known=new Map(before.map(x=>[x.id,fingerprint(x)]));
-            const result=await scanAllArchives(globalThis.SillyTavern?.getContext?.()||context,archiveDb,()=>{},chatLimit);
-            const after=await archiveDb.all();
-            const changed=[];
-            for(const record of after){
-                const next=fingerprint(record),previous=known.get(record.id);
-                if(previous!==undefined&&previous!==next){
-                    const oldCount=Number(previous.split('|')[0])||0;
-                    const added=(record.messages||[]).slice(Math.max(0,oldCount-1)).slice(-5);
-                    const event={type:'ARCHIVED_CHAT_UPDATED',timestamp:Date.now(),summary:record.characterName+' / '+record.fileName+' · '+added.map(x=>(x.isUser?'Пользователь':x.name)+': '+String(x.text||'').slice(0,180)).join(' | ')};
-                    storage.addEvent(event);agent?.record?.('ARCHIVED_CHAT_UPDATED',event.summary);changed.push(event);
-                }
+            const live=globalThis.SillyTavern?.getContext?.()||context;
+            const previous=await archiveDb.all(),known=new Map(previous.map(x=>[x.id,x]));
+            const candidates=[],errors=[];
+            for(const character of (live.characters||[])){
+                if(!character?.avatar||!character?.name)continue;
+                try{
+                    const listing=await postJson(live,'/api/characters/chats',{avatar_url:character.avatar});
+                    for(const item of Object.values(listing||{})){
+                        if(!item?.file_name)continue;
+                        const fileName=String(item.file_name).replace(/\.jsonl$/i,'');
+                        const id=character.avatar+'::'+fileName;
+                        const old=known.get(id);
+                        const stamp=String(item.last_mes??'');
+                        if(old&&String(old.lastMessageAt??'')===stamp)continue;
+                        candidates.push({character,item,fileName,id,stamp});
+                    }
+                }catch(error){errors.push(character.name+': '+String(error?.message||error));}
+            }
+            candidates.sort((a,b)=>Number(b.item.last_mes||0)-Number(a.item.last_mes||0));
+            const selected=candidates.slice(0,Math.max(1,Math.min(100,maxFetchPerScan)));
+            let updated=0,failed=0;const changed=[];
+            for(const entry of selected){
+                const {character,item,fileName,id,stamp}=entry;
+                try{
+                    const raw=await postJson(live,'/api/chats/get',{ch_name:character.name,file_name:fileName,avatar_url:character.avatar});
+                    const messages=normalize(raw,character.name),old=known.get(id);
+                    const record={id,characterName:character.name,characterAvatar:character.avatar,fileName,lastMessageAt:item.last_mes||null,indexedAt:Date.now(),messageCount:messages.length,messages};
+                    await archiveDb.put(record);updated++;
+                    const oldTail=old?.messages?.at(-1)?.text||'';
+                    const newTail=messages.at(-1)?.text||'';
+                    if(old&&(messages.length!==old.messageCount||newTail!==oldTail)){
+                        const added=messages.slice(Math.max(0,(old.messageCount||0)-1)).slice(-5);
+                        const summary=character.name+' / '+fileName+' · '+added.map(x=>(x.isUser?'Пользователь':x.name)+': '+String(x.text||'').slice(0,220)).join(' | ');
+                        const event={type:'ARCHIVED_CHAT_UPDATED',timestamp:Date.now(),summary};
+                        storage.addEvent(event);agent?.record?.('ARCHIVED_CHAT_UPDATED',summary);changed.push(event);
+                    }else if(!old){
+                        const summary='Обнаружен новый архив: '+character.name+' / '+fileName;
+                        storage.addEvent({type:'ARCHIVED_CHAT_DISCOVERED',timestamp:Date.now(),summary});
+                    }
+                }catch(error){failed++;errors.push(character.name+'/'+fileName+': '+String(error?.message||error));}
             }
             lastScanAt=Date.now();
-            return {status:'completed',...result,changedChats:changed.length,lastScanAt};
+            lastResult={status:'completed',charactersScanned:(live.characters||[]).length,totalChanged:candidates.length,processed:selected.length,updated,failed,changedChats:changed.length,errors:errors.slice(0,10),lastScanAt};
+            storage.addEvent?.({type:'ARCHIVE_WATCH_SCAN',timestamp:lastScanAt,summary:'Проверено карточек: '+lastResult.charactersScanned+'; изменённых архивов: '+candidates.length+'; обновлено: '+updated});
+            return lastResult;
         }catch(error){
-            storage.addEvent?.({type:'ARCHIVE_WATCH_ERROR',timestamp:Date.now(),summary:String(error?.message||error).slice(0,300)});
-            return {status:'error',error:String(error?.message||error)};
+            lastResult={status:'error',error:String(error?.message||error)};
+            storage.addEvent?.({type:'ARCHIVE_WATCH_ERROR',timestamp:Date.now(),summary:lastResult.error.slice(0,300)});
+            return lastResult;
         }finally{busy=false;}
     }
     function start(){
         if(timer)return;
         stopped=false;
         timer=setInterval(scan,Math.max(60000,intervalMs));
-        // First scan is delayed so the extension does not block Tavern startup.
         setTimeout(()=>scan(),25000);
     }
     function stop(){stopped=true;if(timer)clearInterval(timer);timer=null;}
-    return {start,stop,scan,getStatus:()=>({busy,lastScanAt,intervalMs,chatLimit})};
+    return {start,stop,scan,getStatus:()=>({busy,lastScanAt,lastResult,intervalMs,maxFetchPerScan})};
 }
