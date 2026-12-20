@@ -1,6 +1,6 @@
 # Load Administrator — Autonomous Personality System
 
-**Version 4.0.0-alpha.3 · Expanded systems preview**
+**Version 4.0.0-alpha.4 · Expanded systems preview**
 
 Load Administrator is a local-first SillyTavern extension for a bound Load character. It combines persistent local memory, Tavern-wide event observation, autonomous decisions and supported administrative actions. It uses the model currently selected in SillyTavern through the built-in quiet-generation path; there is no separate API key or endpoint.
 
@@ -55,3 +55,7 @@ A passing JavaScript syntax or unit-test run does not replace testing inside the
 For now, use the stable `main` branch for normal use. To test v4 alpha, install/update from the branch `v4/phase-1-core-refactor` using SillyTavern's Git extension updater, then refresh Tavern. Bind the Load card before enabling autonomous decisions.
 
 Repository: https://github.com/vuntugh-web/Load-Administrator
+
+
+### Calendar
+The compact dashboard includes a local scheduler for creating and cancelling future Load initiatives. Due tasks are recorded while the Tavern page is open; the scheduler does not run in the background after the page is closed.
