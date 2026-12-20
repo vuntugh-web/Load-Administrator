@@ -198,6 +198,7 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 return adminActions.executeDirect('deleteChat',{avatar_url:params.avatar,fileName:params.chatName});
             case 'delete_character_card':
                 requireCapability('cards');
+                if(String(params.avatar||'')===String(binding?.get?.()?.avatar||''))throw new Error('Load не может удалить собственную привязанную карточку.');
                 if(!cfg.allowDestructiveActions)throw new Error('Удаление карточек требует включения разрушительных автономных действий.');
                 return adminActions.executeDirect('deleteCard',{avatar_url:params.avatar,deleteChats:false});
             case 'set_setting':
