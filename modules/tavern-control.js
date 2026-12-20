@@ -35,7 +35,7 @@ export function createTavernControl({context,storage,adminActions,world,reminder
         return {
             localTime:new Date().toLocaleString(),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,
             activeChat:{chatId:c.chatId||null,groupId:c.groupId||null,character:c.character?.name||c.characters?.[c.characterId]?.name||null,messageCount:c.chat?.length||0,recentMessages:current},
-            characters,personas,settings:safeSettings,
+            characters,personas,groups:(c.groups||[]).slice(0,60).map(g=>({id:g.id,name:g.name,activeChat:g.chat_id,chats:(g.chats||[]).slice(0,40)})),settings:safeSettings,
             indexedChats:(storage.get().chatIndex||storage.get().chats||[]).slice(0,120),
             recentEvents:(storage.get().events||[]).slice(-40)
         };
