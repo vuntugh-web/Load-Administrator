@@ -1,7 +1,7 @@
 name: Validate extension
 on:
   push:
-    branches: [main]
+    branches: [main, 'v4/**']
   pull_request:
     branches: [main]
 jobs:
@@ -15,5 +15,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           find . -name '*.js' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
+      - name: Run core unit tests
+        run: node --test tests/*.test.js
       - name: Validate manifest JSON
         run: node -e "JSON.parse(require('fs').readFileSync('manifest.json', 'utf8'))"
