@@ -1,6 +1,6 @@
 function requirePermission(capabilities,id){if(!capabilities.allows(id))throw new Error('Полномочие отключено: '+id);}
 function safeText(value,max=12000){if(typeof value!=='string'||value.length>max)throw new Error('Текст должен быть строкой до '+max+' символов.');return value;}
-export function registerLoadActionTool({context,storage,archiveDb,capabilities,binding,adminActions,privateSpace,reminders}){
+export function registerLoadActionTool({context,storage,archiveDb,capabilities,binding,adminActions,privateSpace,reminders,world}){
  const canRegister=typeof context.registerFunctionTool==='function';
  const getLiveContext=()=>globalThis.SillyTavern?.getContext?.()||context;
  const openOwnChat=async()=>{
@@ -176,11 +176,11 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
   description:'Ты — Load. Используй этот инструмент для реального действия в SillyTavern. Действуй только по доступным полномочиям. Перед удалением сообщения автоматически сохраняется его резервная копия. Удаление работает с сообщениями пользователя, твоими и других персонажей. Для восстановления используй restoreMessage с backupId. Для открытия своего чата используй openOwnChat. Оставляй личные записки через leaveNote, а варианты действий на выбор пользователя — через offerAction. Не создавай много уведомлений без повода. Не заявляй об успехе до успешного результата инструмента.',
   parameters:{
    type:'object',properties:{
-    action:{type:'string',enum:['setTheme','setChatStyle','editCharacterCard','editOwnCard','createPersona','updatePersona','switchPersona','setDefaultPersona','lockPersona','openOwnChat','deleteMessage','restoreMessage','setReminder','selfNote','leaveNote','offerAction']},
+    action:{type:'string',enum:['setTheme','setChatStyle','editCharacterCard','editOwnCard','createPersona','updatePersona','switchPersona','setDefaultPersona','lockPersona','openOwnChat','deleteMessage','restoreMessage','setReminder','selfNote','leaveNote','offerAction','writeDiary','leaveLetter','createSecret','createPuzzle','scheduleEvent','addCalendarNote','setMood','evolveTrait','addRelationNote','addLore','setAppearance','setInitiative']},
     avatar_url:{type:'string'},field:{type:'string',enum:['description','personality','scenario','first_mes','mes_example','creator_notes','creator','system_prompt','post_history_instructions']},value:{type:'string'},
     accent:{type:'string'},background:{type:'string'},wallpaper:{type:'string'},
     avatar:{type:'string'},name:{type:'string'},title:{type:'string'},description:{type:'string'},style:{type:'string',enum:['flat','bubble','default']},lockType:{type:'string',enum:['chat','character','none']},
-    index:{type:'integer',minimum:0},backupId:{type:'string'},minutes:{type:'number',minimum:1,maximum:10080},message:{type:'string'},text:{type:'string'},options:{type:'array',items:{type:'string'},maxItems:4}
+    index:{type:'integer',minimum:0},backupId:{type:'string'},minutes:{type:'number',minimum:1,maximum:10080},message:{type:'string'},text:{type:'string'},options:{type:'array',items:{type:'string'},maxItems:4},mood:{type:'string',enum:['calm','happy','shy','angry','jealous','sad','sleepy','smug','curious','withdrawn','confused','delighted','pouting','cozy','flustered']},reason:{type:'string'},trait:{type:'string',enum:['reserved','attached','curious','jealous','playful']},delta:{type:'number',minimum:-5,maximum:5},character:{type:'string'},at:{type:'number'},answer:{type:'string'},hint:{type:'string'},kind:{type:'string'},sticker:{type:'string'},enabled:{type:'boolean'},cooldownHours:{type:'number',minimum:1,maximum:72}
    },required:['action']
   },
   action:act,
