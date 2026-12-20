@@ -116,7 +116,7 @@ export function createTavernControl({context,storage,archiveDb,adminActions,worl
                 c.powerUserSettings.personas ||= {};
                 c.powerUserSettings.persona_descriptions ||= {};
                 c.powerUserSettings.personas[avatar]=name;
-                c.powerUserSettings.persona_descriptions[avatar]={description,title:String(params.title||'').slice(0,120),position:0,depth:2,role:0,lorebook:''};
+                c.powerUserSettings.persona_descriptions[avatar]={description,title:String(params.title||'').slice(0,120),position:Number.isFinite(Number(params.position))?Number(params.position):0,depth:Math.max(0,Math.min(10,Number(params.depth)||2)),role:Math.max(0,Math.min(2,Number(params.role)||0)),lorebook:String(params.lorebook||'').slice(0,200)};
                 c.saveSettingsDebounced?.();
                 await c.eventSource?.emit?.(c.event_types?.PERSONA_CREATED,{avatarId:avatar,name,description,title:params.title||''});
                 return {message:'Создана персона «'+name+'» на основе аватара '+avatar+'.'};
@@ -129,7 +129,7 @@ export function createTavernControl({context,storage,archiveDb,adminActions,worl
                 const settings=c.powerUserSettings;
                 storage.addBackup?.({kind:'persona',target:avatar,content:JSON.stringify({name:settings.personas[avatar],description:settings.persona_descriptions?.[avatar]||null}),contentType:'application/json'});
                 settings.persona_descriptions ||= {};
-                settings.persona_descriptions[avatar]={...(settings.persona_descriptions[avatar]||{}),title:name,description};
+                settings.persona_descriptions[avatar]={...(settings.persona_descriptions[avatar]||{}),title:name,description,...(params.position!==undefined?{position:Number(params.position)}:{}),...(params.depth!==undefined?{depth:Math.max(0,Math.min(10,Number(params.depth)||0))}:{}),...(params.role!==undefined?{role:Math.max(0,Math.min(2,Number(params.role)||0))}:{}),...(params.lorebook!==undefined?{lorebook:String(params.lorebook).slice(0,200)}:{})};
                 if(name)settings.personas[avatar]=name;
                 if(typeof c.saveSettingsDebounced==='function')c.saveSettingsDebounced();else throw new Error('Нет API сохранения пользовательских настроек.');
                 await c.eventSource?.emit?.(c.event_types?.PERSONA_UPDATED,{avatarId:avatar,name,description});
