@@ -123,10 +123,11 @@ jQuery(async () => {
     // through generateQuietPrompt. It is independent of which character is currently open.
     const tavernControl=createTavernControl({
         context,storage,adminActions,world,reminders:reminderInstance,binding,
-        openOwnChat:()=>actionToolInstance?.openOwnChat(),getUserAvatars,setUserAvatar
+        openOwnChat:()=>actionToolInstance?.openOwnChat(),getUserAvatars,setUserAvatar,capabilities
     });
     autonomousAgentInstance=createAutonomousAgent({
         context,storage,world,actions:tavernControl,generateQuietPrompt,
+        capabilities,
         getSnapshot:async()=>{
             const snapshot=tavernControl.snapshot();
             const archives=await archiveDb.all();
@@ -144,7 +145,7 @@ jQuery(async () => {
         onStatus:state=>document.dispatchEvent(new CustomEvent('load-agent-status',{detail:state}))
     });
     autonomousAgentInstance.start();
-    archiveWatcherInstance=createArchiveWatcher({context,archiveDb,agent:autonomousAgentInstance,storage,intervalMs:300000,maxFetchPerScan:30});
+    archiveWatcherInstance=createArchiveWatcher({context,archiveDb,agent:autonomousAgentInstance,storage,capabilities,intervalMs:300000,maxFetchPerScan:30});
     archiveWatcherInstance.start();
 
     if(typeof context.registerFunctionTool==='function') {
