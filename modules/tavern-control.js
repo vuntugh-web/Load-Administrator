@@ -16,7 +16,7 @@ function pathParts(path){
     return parts;
 }
 function getPath(root,parts){return parts.reduce((node,key)=>node?.[key],root);}
-function safeSettingValue(value,depth=0){if(depth>6)throw new Error('Слишком глубокое значение настройки.');if(value===null||['string','number','boolean'].includes(typeof value))return value;if(Array.isArray(value))return value.slice(0,200).map(x=>safeSettingValue(x,depth+1));if(typeof value==='object'){const out={};for(const [key,item] of Object.entries(value)){if(FORBIDDEN_KEY.test(key)||['__proto__','prototype','constructor'].includes(key))continue;out[key]=safeSettingValue(item,depth+1);}return out;}throw new Error('Значение настройки должно быть JSON-совместимым.');}
+function safeSettingValue(value,depth=0){if(value===undefined)return null;if(depth>6)throw new Error('Слишком глубокое значение настройки.');if(value===null||['string','number','boolean'].includes(typeof value))return value;if(Array.isArray(value))return value.slice(0,200).map(x=>safeSettingValue(x,depth+1));if(typeof value==='object'){const out={};for(const [key,item] of Object.entries(value)){if(FORBIDDEN_KEY.test(key)||['__proto__','prototype','constructor'].includes(key))continue;out[key]=safeSettingValue(item,depth+1);}return out;}throw new Error('Значение настройки должно быть JSON-совместимым.');}
 function setPath(root,parts,value){
     let node=root;
     for(const part of parts.slice(0,-1)){if(!node[part]||typeof node[part]!=='object'||Array.isArray(node[part]))node[part]={};node=node[part];}
