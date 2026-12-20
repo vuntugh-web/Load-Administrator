@@ -49,3 +49,21 @@
 #load-admin-menu-button{display:flex;align-items:center;gap:9px;cursor:pointer;padding:9px 12px;color:var(--SmartThemeBodyColor);border-left:3px solid #9876c9}
 #load-admin-menu-button:hover,#load-admin-menu-button:focus{background:var(--SmartThemeQuoteColor);outline:1px solid #9876c9}
 #load-admin-root{scroll-margin-top:24px}
+
+#load-companion-launcher{position:fixed;right:18px;bottom:96px;z-index:9998;width:66px;height:66px;border:2px solid #a88bc2;border-radius:50%;background:linear-gradient(145deg,#292033,#111019);color:#eee;box-shadow:0 4px 18px #0008;cursor:pointer;display:grid;place-items:center}
+#load-companion-launcher .lac-face{font-size:25px;color:#d9c4ed;line-height:1}
+#load-companion-launcher .lac-dot{position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#9876c9;display:none;border:2px solid #17131f}
+#load-companion-launcher.has-new .lac-dot{display:block}
+#load-companion-panel{position:fixed;right:18px;bottom:170px;z-index:9999;width:min(340px,calc(100vw - 36px));max-height:min(65vh,560px);overflow:auto;border:1px solid #9876c9;border-radius:14px;background:var(--SmartThemeBlurTintColor,#211a2b);color:var(--SmartThemeBodyColor,#eee);box-shadow:0 8px 30px #0009;padding:12px}
+#load-companion-panel[hidden]{display:none}
+#load-companion-panel header{display:flex;justify-content:space-between;align-items:center;color:#d9c4ed;font-size:1.1em}
+#load-companion-panel header button{background:none;border:0;color:inherit;font-size:1.5em}
+#load-companion-panel .lac-sub{opacity:.65;font-size:.82em;margin:4px 0 10px}
+#load-companion-panel .lac-item{padding:10px;margin:8px 0;border:1px solid #78628e;border-radius:9px;background:#6f4e8b20}
+#load-companion-panel .lac-item small{display:block;opacity:.55;font-size:.72em}
+#load-companion-panel .lac-item b{display:block;margin:4px 0;color:#d9c4ed}
+#load-companion-panel .lac-item p{white-space:pre-wrap;margin:4px 0 8px}
+#load-companion-panel .lac-item button,#load-companion-panel .lac-chat{display:block;width:100%;margin-top:6px;padding:8px;border:1px solid #9876c9;border-radius:7px;background:#6f4e8b35;color:inherit;text-align:left}
+#load-companion-panel .lac-chat{text-align:center}
+#load-companion-panel .lac-empty{opacity:.65;text-align:center;padding:18px 6px}
+@media(max-width:600px){#load-companion-launcher{right:12px;bottom:82px;width:58px;height:58px}#load-companion-panel{right:10px;bottom:150px;width:calc(100vw - 20px)}}
