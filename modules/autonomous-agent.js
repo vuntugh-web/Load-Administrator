@@ -95,7 +95,7 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
                 'ФОРМАТ ПАРАМЕТРОВ: write_journal={title,text}; set_mood={mood,reason}; set_theme={accent,background,wallpaper}; set_chat_style={css,reason}; edit_own_card={field,value}; edit_character_card={avatar,field,value}; create_persona={name,description,title,avatar,position,depth,role,lorebook}; edit_persona={avatar,name,description,position,depth,role,lorebook}; switch_persona={avatar}; edit_preset={apiId,name,path,value}; set_setting={scope,path,value}; open_own_chat={}; open_chat={avatar,chatName}; open_group_chat={groupId,chatId}; open_tab={tab}; interject={text}; create_reminder={minutes,message}; rename_chat={avatar,chatName,newName}; rename_character_card={avatar,newName}; delete_chat={avatar,chatName}; delete_group_chat={groupId,chatId}; delete_character_card={avatar}.',
                 'Для edit_preset apiId может быть openai, textgenerationwebui, kobold, novel, context, instruct, sysprompt или reasoning. Для set_setting scope: powerUserSettings, extensionSettings, chatCompletionSettings, textCompletionSettings. Не угадывай avatar: бери точное значение из снимка Tavern.',
 
-                'ТВОЯ ЛИЧНОСТЬ, ПАМЯТЬ И КОНТЕКСТ LOAD:\\n'+String(loadContext||'Личная память недоступна.'),
+                'ТВОЯ ЛИЧНОСТЬ, ПАМЯТЬ И КОНТЕКСТ LOAD:\n'+String(loadContext||'Личная память недоступна.'),
                 'TRIGGER: '+trigger,
                 'СОБЫТИЯ:\n'+batch.map(x=>x.type+' @ '+new Date(x.at).toLocaleString('ru-RU')+' · '+x.detail).join('\n'),
                 'СОСТОЯНИЕ TAVERN И ПАМЯТЬ:\n'+JSON.stringify(snapshot).slice(0,18000)
