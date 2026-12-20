@@ -220,7 +220,7 @@ jQuery(async () => {
         onScanPersonas:()=>scanPersonas(SillyTavern.getContext()),
         onScanArchives:async(progress,limit)=>{const result=await scanAllArchives(SillyTavern.getContext(),archiveDb,progress,limit);await world.syncRelations();let note=null;if(result.indexedChats>0&&capabilities.allows('readLogs')&&capabilities.allows('longMemory')){try{note=await analyzeLocalArchive(SillyTavern.getContext(),binding,storage);}catch(error){console.warn('[Load Administrator] Local note generation failed:',error);}}return {...result,loadNote:note};},
         onExport:async()=>storage.exportData(await archiveDb.all()),
-        onClear:async()=>{storage.clear();await archiveDb.clear();reminderInstance?.clear();},
+        onClear:async()=>{storage.clear();await archiveDb.clear();reminderInstance?.clear();world.reset();presenceInstance?.resetHistory();},
         onAnalyze:async()=>{if(!capabilities.allows('relationshipAnalysis'))throw new Error('Анализ отношений отключён.');if(!capabilities.allows('readLogs'))throw new Error('Чтение логов отключено.');return analyzeLocalArchive(SillyTavern.getContext(),binding,storage);},
         onMonitor:async()=>inspectTavern(SillyTavern.getContext())
     });
