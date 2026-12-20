@@ -123,6 +123,7 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 const c=live(),avatar=String(params.avatar||''),name=String(params.name||'').slice(0,100),description=String(params.description||'').slice(0,8000);
                 if(!avatar||!c.powerUserSettings?.personas?.[avatar])throw new Error('Персона не найдена в текущих настройках.');
                 const settings=c.powerUserSettings;
+                storage.addBackup?.({kind:'persona',target:avatar,content:JSON.stringify({name:settings.personas[avatar],description:settings.persona_descriptions?.[avatar]||null}),contentType:'application/json'});
                 settings.persona_descriptions ||= {};
                 settings.persona_descriptions[avatar]={...(settings.persona_descriptions[avatar]||{}),title:name,description};
                 if(name)settings.personas[avatar]=name;
