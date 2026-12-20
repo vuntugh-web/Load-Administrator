@@ -209,7 +209,7 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
   },
   action:act,
   formatMessage:({action})=>'Load выполняет действие: '+action,
-  shouldRegister:()=>binding.isBoundCharacter(getLiveContext()) && typeof context.isToolCallingSupported==='function' && context.isToolCallingSupported() && (typeof context.canPerformToolCalls!=='function'||context.canPerformToolCalls('normal')),
+  shouldRegister:()=>Boolean(binding.get()) && typeof context.isToolCallingSupported==='function' && context.isToolCallingSupported() && (typeof context.canPerformToolCalls!=='function'||context.canPerformToolCalls('normal')),
   stealth:false
  });
  return {unregister:()=>{if(canRegister)context.unregisterFunctionTool?.(name);},openOwnChat,act};
