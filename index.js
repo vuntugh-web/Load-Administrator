@@ -166,8 +166,7 @@ jQuery(async () => {
     }
 
     const panel=await buildDashboard({
-        storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,presence:presenceInstance,reminders:reminderInstance,apiNotes,onOpenOwnChat:()=>actionToolInstance?.openOwnChat(),
-        onCreateApiNote:()=>apiNotes.createNote(Math.max(1,Math.min(30,Number(localStorage.getItem('load-administrator-chat-limit'))||10))),
+        storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,presence:presenceInstance,reminders:reminderInstance,onOpenOwnChat:()=>actionToolInstance?.openOwnChat(),
         onScanChat:async()=>{
             const scan=scanCurrentChat(SillyTavern.getContext());
             await archiveDb.put({
