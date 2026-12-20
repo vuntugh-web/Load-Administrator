@@ -11,6 +11,11 @@ export function mountLoadCompanion({storage,world,onOpenChat}){
  panel.hidden=true;
  panel.innerHTML='<header><b>LOAD · PRIVATE SPACE</b><button type="button" data-close aria-label="Закрыть">×</button></header><nav class="lac-tabs"></nav><main class="lac-content"></main><footer><button type="button" data-chat>Открыть чат Load</button></footer>';
  document.body.append(launcher,panel);
+ const ENABLE_KEY='load-administrator-companion-enabled-v1';
+ const isEnabled=()=>localStorage.getItem(ENABLE_KEY)!=='false';
+ const applyEnabled=()=>{const on=isEnabled();launcher.style.display=on?'grid':'none';if(!on)panel.hidden=true;};
+ const control=e=>{const action=e.detail?.action;if(action==='toggle')localStorage.setItem(ENABLE_KEY,isEnabled()?'false':'true');else if(action==='show')localStorage.setItem(ENABLE_KEY,'true');else if(action==='hide')localStorage.setItem(ENABLE_KEY,'false');applyEnabled();document.dispatchEvent(new CustomEvent('load-admin-companion-state',{detail:{enabled:isEnabled()}}));};
+ document.addEventListener('load-admin-companion-control',control);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const tabs=[['home','Главная'],['letters','Письма'],['diary','Дневник'],['secrets','Секреты'],['calendar','Календарь'],['relations','Отношения'],['gallery','Стикеры'],['appearance','Внешность'],['lore','История']];
  let active='home';
@@ -51,7 +56,7 @@ export function mountLoadCompanion({storage,world,onOpenChat}){
   if(e.target.closest('[data-auto-sticker]')){world.setAppearance({customSticker:false});setImage();render();return;}
   if(e.target.closest('[data-save-appearance]')){const accent=panel.querySelector('#lac-accent').value;world.setAppearance({accent});document.documentElement.style.setProperty('--load-accent',accent);render();}
  });
- restore();setImage();render();
+ restore();setImage();render();applyEnabled();
  // Keep the launcher attached to the top-level document even when Tavern rerenders its panels.
  const keepAlive=new MutationObserver(()=>{if(!launcher.isConnected&&document.body)document.body.append(launcher);if(!panel.isConnected&&document.body)document.body.append(panel);});
  keepAlive.observe(document.documentElement,{childList:true,subtree:true});
@@ -63,5 +68,5 @@ export function mountLoadCompanion({storage,world,onOpenChat}){
  const observer=new MutationObserver(updateMood);
  const chatRoot=document.querySelector('#chat');if(chatRoot)observer.observe(chatRoot,{childList:true,subtree:true});
  const timer=setInterval(()=>{updateMood();world.maybeInitiate?.();const d=world.get();launcher.classList.toggle('has-new',(storage.get().companionInbox||[]).some(x=>x.status==='new')||(d.letters||[]).some(x=>!x.read));if(!panel.hidden)render();},45000);
- return()=>{observer.disconnect();keepAlive.disconnect();clearInterval(timer);launcher.remove();panel.remove();};
+ return()=>{observer.disconnect();keepAlive.disconnect();clearInterval(timer);document.removeEventListener('load-admin-companion-control',control);launcher.remove();panel.remove();};
 }
