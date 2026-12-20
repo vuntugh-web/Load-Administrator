@@ -219,6 +219,7 @@ export function createTavernControl({context,storage,archiveDb,adminActions,worl
                 const c=live(),groupId=String(params.groupId||''),chatId=String(params.chatId||''),group=(c.groups||[]).find(x=>x.id===groupId);
                 if(!group||!Array.isArray(group.chats)||!group.chats.includes(chatId))throw new Error('Групповой чат не найден.');
                 if(String(c.groupId||'')===groupId&&String(c.chatId||'')===chatId)throw new Error('Сначала переключись на другой чат. Нельзя удалять открытый групповой чат.');
+                if(group.chats.length<=1)throw new Error('Нельзя удалять последний чат группы. Сначала создай другой групповой чат.');
                 const raw=await postJson(c,'/api/chats/group/get',{id:chatId});
                 const backupId=crypto.randomUUID();
                 await archiveDb.putBackup({id:backupId,kind:'group-chat',target:group.name+'/'+chatId,content:JSON.stringify(raw),contentType:'application/json',createdAt:Date.now()});
