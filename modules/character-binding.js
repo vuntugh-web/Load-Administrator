@@ -33,7 +33,8 @@ export function createCharacterBinding(storage, archiveDb, capabilities=null, pr
         const activeChatContext=activeMessages.length?'ТЕКУЩИЙ ОТКРЫТЫЙ ЧАТ (индексы точны для инструмента deleteMessage):\n'+activeMessages.map(m=>'['+m.index+'] '+(m.isSystem?'Система':m.isUser?'Пользователь':m.author)+': '+m.text).join('\n'):'Текущий чат пуст или недоступен.';
         const recentChats=chats.slice().sort((a,z)=>Number(z.lastMessageAt||z.indexedAt||0)-Number(a.lastMessageAt||a.indexedAt||0));
         const perCharacter=new Map();
-        const selectedChats=recentChats.filter(chat=>{const key=chat.characterAvatar||chat.characterName||'unknown';const count=perCharacter.get(key)||0;if(count>=5)return false;perCharacter.set(key,count+1);return true;}).slice(0,40);
+        let chatLimit=5;try{chatLimit=Math.max(1,Math.min(30,Number(localStorage.getItem('load-administrator-chat-limit'))||5));}catch{}
+        const selectedChats=recentChats.filter(chat=>{const key=chat.characterAvatar||chat.characterName||'unknown';const count=perCharacter.get(key)||0;if(count>=chatLimit)return false;perCharacter.set(key,count+1);return true;}).slice(0,Math.min(120,chatLimit*24));
         const messages=selectedChats.flatMap(c=>(c.messages||[]).slice(-12).map(m=>({character:c.characterName||'Персонаж',chat:c.fileName||'чат',isUser:Boolean(m.isUser),text:String(m.text||'').slice(0,450)}))).slice(-100);
         const permissions=capabilities?.get?.()||{};
         const time=presence?.snapshot?.()||null;
