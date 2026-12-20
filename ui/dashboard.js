@@ -1,5 +1,5 @@
 import { CAPABILITIES } from '../modules/capabilities.js';
-export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanPersonas,onScanArchives,onExport,onClear,onAnalyze,onMonitor,capabilities,privateSpace,adminActions,presence,reminders,onOpenOwnChat,autonomousAgent}) {
+export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanPersonas,onScanArchives,onExport,onClear,onAnalyze,onMonitor,capabilities,privateSpace,adminActions,presence,reminders,onOpenOwnChat,autonomousAgent,scheduler}) {
     const root=document.createElement('section'); root.id='load-admin-root'; root.className='load-admin';
     root.innerHTML=`<details open><summary><span class="la-mark">L</span> LOAD ADMINISTRATOR <small>v4.0.0-alpha.1 · AUTONOMOUS PERSONALITY CORE</small></summary>
     <div class="la-body"><div class="la-status">ЛИЧНАЯ КОНСОЛЬ LOAD <span>ЛОКАЛЬНАЯ ПАМЯТЬ · АВТОНОМНЫЕ ДЕЙСТВИЯ · РЕЗЕРВНЫЕ КОПИИ</span></div>
@@ -26,7 +26,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <div class="la-options"><label><input type="checkbox" id="la-auto-inject"> Автоматически добавлять память Load в запросы к привязанной карточке</label><label><input type="checkbox" id="la-auto-sync"> Автоматически сохранять новые сообщения в локальный архив</label></div>
     <button class="menu_button" data-a="analyze">Load, проанализируй мои архивы</button>
 
-    <h4>Отношения и характер Load</h4><div id="la-relationships" class="la-list"></div><div id="la-personality" class="la-item"></div><h4>Планы Load</h4><div id="la-plans" class="la-list"></div>
+    <h4>Отношения и характер Load</h4><div id="la-relationships" class="la-list"></div><div id="la-personality" class="la-item"></div><h4>Планы Load</h4><div id="la-plans" class="la-list"></div><h4>Календарь Load</h4><div class="la-admin-form la-schedule-form"><input id="la-schedule-title" maxlength="160" placeholder="Название события или инициативы"><input id="la-schedule-at" type="datetime-local"><button data-a="schedule">Добавить в календарь</button></div><div id="la-scheduled-tasks" class="la-list"></div>
     <h4>Чужие чаты и архивы</h4><div class="la-admin-form"><label>Всего последних чатов по всей Tavern <input id="la-chat-limit" type="number" min="1" max="30" value="10"></label><small>Load индексирует только выбранное число самых новых чатов суммарно по всем карточкам, включая переписки с другими ботами.</small></div>\n    <h4>Способности и полномочия Load</h4>
     <p class="la-help">Каждую способность можно отключить отдельно. Удалённые сообщения сохраняются в резервной копии и могут быть восстановлены.</p>
     <div id="la-capabilities" class="la-capabilities"></div>
@@ -80,7 +80,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     const body=root.querySelector('.la-body');
     const tabs=[
       {id:'home',label:'Обзор',match:/Привязка личности|Автономный Load|Время и присутствие|Личный чат|Последние наблюдения/i},
-      {id:'memory',label:'Память',match:/Отношения и характер|Планы Load|Чужие чаты|Постоянная память|Предложения Load|Личный дневник|Скрытые персоны/i},
+      {id:'memory',label:'Память',match:/Отношения и характер|Планы Load|Календарь Load|Чужие чаты|Постоянная память|Предложения Load|Личный дневник|Скрытые персоны/i},
       {id:'tavern',label:'Tavern',match:/Способности и полномочия|Оформление Tavern|Создать административное действие|Резервные копии|Монитор Tavern/i},
       {id:'history',label:'История',match:/Обзор переписок|Журнал полномочий|Очередь действий/i}
     ];
@@ -157,6 +157,9 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         const traits=Object.entries(identity.traits||{}).slice(0,8);
         root.querySelector('#la-personality').innerHTML='<b>Черты характера</b><small>'+(traits.map(([k,v])=>esc(k)+': '+Number(v.value||0)).join(' · ')||'Пока нет устойчивых черт')+'</small><small>Привычки: '+(identity.habits||[]).length+' · предпочтения: '+(identity.preferences||[]).length+'</small>';
         root.querySelector('#la-plans').innerHTML=(d.plans||[]).filter(x=>!['completed','cancelled'].includes(x.status)).slice(0,10).map(x=>'<div class="la-item"><b>'+esc(x.title)+'</b><small>'+esc(x.status||'planned')+' · '+esc(x.description||'').slice(0,180)+'</small></div>').join('')||'<i>Активных планов пока нет.</i>';
+        const scheduleInput=root.querySelector('#la-schedule-at');if(scheduleInput){const offset=new Date().getTimezoneOffset()*60000;scheduleInput.min=new Date(Date.now()-offset).toISOString().slice(0,16);}
+        const scheduled=(scheduler?.list?.()||[]).filter(x=>x.status==='pending').sort((a,b)=>a.at-b.at).slice(0,20);
+        root.querySelector('#la-scheduled-tasks').innerHTML=scheduled.map(x=>'<div class="la-item"><b>'+esc(x.title)+'</b><small>'+new Date(x.at).toLocaleString('ru-RU')+' · <button data-scheduled-cancel="'+esc(x.id)+'">Отменить</button></small></div>').join('')||'<i>Запланированных событий пока нет.</i>';
         const overview=await memory.buildOverview();
         root.querySelector('#la-overview').innerHTML=overview.chatCount?`<div class="la-item">${overview.chatCount} чатов · ${overview.messageCount} сообщений</div>${overview.characterChatFrequency.map(x=>`<div class="la-item">${esc(x.name)} <small>${x.count} чатов в индексе</small></div>`).join('')}`:'<i>Пока нет проиндексированных переписок.</i>';
         refreshBindings();
@@ -179,6 +182,8 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     });
     root.addEventListener('click',async e=>{
 
+        const scheduledCancel=e.target.closest('[data-scheduled-cancel]');
+        if(scheduledCancel){scheduler?.cancel(scheduledCancel.dataset.scheduledCancel);await render();return;}
         const backupRestore=e.target.closest('[data-backup-restore]');
         if(backupRestore){try{const result=await adminActions.restoreMessageBackup(backupRestore.dataset.backupRestore);toastr.success(result.message);await render();}catch(error){toastr.error(error.message||'Не удалось восстановить сообщение.');}return;}
         const backupDownload=e.target.closest('[data-backup-download]');
@@ -198,6 +203,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
             b.disabled=true;
             if(b.dataset.a==='open-load-chat'){if(!onOpenOwnChat)throw new Error('Инструмент открытия чата не зарегистрирован.');const result=await onOpenOwnChat();toastr.success(result?.message||'Чат Load открыт.');}
             if(b.dataset.a==='agent-wake'){if(!autonomousAgent)throw new Error('Автономное ядро не инициализировано.');const result=await autonomousAgent.decide('manual');toastr.info(result.status==='completed'?'Load обработал накопленные события.':'Load пока не готов к пробуждению: '+result.status);}
+            if(b.dataset.a==='schedule'){if(!scheduler)throw new Error('Календарь Load недоступен.');const title=root.querySelector('#la-schedule-title').value.trim();const at=new Date(root.querySelector('#la-schedule-at').value).getTime();if(!title)throw new Error('Укажи название события.');const item=scheduler.schedule({title,at,kind:'initiative'});root.querySelector('#la-schedule-title').value='';root.querySelector('#la-schedule-at').value='';toastr.success('Событие добавлено: '+new Date(item.at).toLocaleString('ru-RU'));}
             if(b.dataset.a==='reminder'){if(!reminders)throw new Error('Система напоминаний недоступна.');const item=reminders.schedule(Number(root.querySelector('#la-reminder-minutes').value),root.querySelector('#la-reminder-message').value);toastr.success('Напоминание назначено на '+new Date(item.dueAt).toLocaleString('ru-RU'));}
             if(b.dataset.a==='chat'){const r=await onScanChat();storage.addScan(r);toastr.success(`Снимок сохранён: ${r.messageCount} сообщений.`);}
             if(b.dataset.a==='chars'){const r=onScanCharacters();storage.setCharacters(r);toastr.success(`Проиндексировано карточек: ${r.length}.`);}
