@@ -17,7 +17,7 @@ const DEFAULTS = Object.freeze({
 const ALLOWED_ACTIONS = [
     'do_nothing','write_journal','set_mood','set_theme','set_chat_style','edit_own_card',
     'edit_character_card','create_persona','edit_persona','switch_persona','edit_preset',
-    'open_own_chat','open_chat','open_group_chat','open_tab','interject','create_reminder','rename_chat','delete_chat',
+    'open_own_chat','open_chat','open_group_chat','open_tab','interject','create_reminder','rename_chat','rename_character_card','delete_chat',
     'delete_character_card','set_setting'
 ];
 function safeEventData(data) {
