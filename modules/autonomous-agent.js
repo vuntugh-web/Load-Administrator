@@ -57,6 +57,7 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
     function status(state,detail=''){onStatus({state,detail,queued:queue.length,lastDecisionAt});}
     function record(type,data){
         if(stopped||!cfg.enabled||capabilities&&!capabilities.allows('autonomousControl'))return;
+        if(busy&&['GENERATION_STARTED','GENERATION_ENDED'].includes(type))return;
         const event={type,at:now(),chatId:(globalThis.SillyTavern?.getContext?.()||context).chatId??null,characterId:(globalThis.SillyTavern?.getContext?.()||context).characterId??null,detail:safeEventData(data)};
         queue.push(event);if(queue.length>100)queue.splice(0,queue.length-100);
         storage.addEvent?.({type:'AGENT_'+type,timestamp:event.at,summary:event.detail.slice(0,250)});
