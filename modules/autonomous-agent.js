@@ -70,6 +70,7 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
         return decisions.length<Math.max(1,Number(cfg.maxDecisionsPerHour)||18);
     }
     async function decide(trigger='manual'){
+        if(trigger==='manual'&&!queue.length)queue.push({type:'MANUAL_WAKE_REQUESTED',at:now(),chatId:null,characterId:null,detail:'Пользователь вручную попросил Load проснуться и проявить инициативу.'});
         if(stopped||busy||!cfg.enabled||capabilities&&!capabilities.allows('autonomousControl')||!queue.length)return {status:'idle'};
         if(inQuietHours(cfg)&&trigger!=='manual'){status('quiet-hours','Решения отложены до окончания тихих часов.');return {status:'quiet-hours'};}
         if(now()-lastDecisionAt<Math.max(15000,Number(cfg.minDecisionIntervalMs)||90000)&&trigger!=='manual'){status('cooldown','Load ждёт следующего подходящего момента.');return {status:'cooldown'};}
