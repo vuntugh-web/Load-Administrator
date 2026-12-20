@@ -131,6 +131,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     };
     const agentStatusHandler=e=>{const el=root.querySelector('#la-agent-status');if(!el)return;const d=e.detail||{};el.innerHTML='<b>'+esc(d.state||'')+'</b> · '+esc(d.detail||'')+'<br><small>В очереди: '+Number(d.queued||0)+'</small>';};
     document.addEventListener('load-agent-status',agentStatusHandler);
+    root.__loadCleanup=()=>document.removeEventListener('load-agent-status',agentStatusHandler);
     root.addEventListener('change',e=>{
         if(e.target.dataset.capability){capabilities.set(e.target.dataset.capability,e.target.checked);render();return;}
         if(e.target.id==='la-auto-inject')binding.setPreferences({autoInject:e.target.checked});
