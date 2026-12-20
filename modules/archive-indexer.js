@@ -31,7 +31,8 @@ function normalizeMessages(raw, characterName) {
     })).filter(m => m.text.trim()).slice(0, CHAT_LIMIT);
 }
 
-export async function scanAllArchives(context, archiveDb, onProgress = () => {}) {
+export async function scanAllArchives(context, archiveDb, onProgress = () => {}, perCharacterLimit = 5) {
+    const limit = Math.max(1, Math.min(30, Number(perCharacterLimit) || 5));
     const characters = Array.isArray(context.characters) ? context.characters : [];
     const eligible = characters.filter(c => c && c.avatar && c.name);
     let totalChats = 0;
@@ -46,7 +47,8 @@ export async function scanAllArchives(context, archiveDb, onProgress = () => {})
         try {
             const listing = await postJson('/api/characters/chats', { avatar_url: character.avatar });
             if (!listing || listing.error) continue;
-            chatFiles = Object.values(listing).filter(item => item && item.file_name);
+            chatFiles = Object.values(listing).filter(item => item && item.file_name)
+                .sort((a,b) => Number(b.last_mes||0) - Number(a.last_mes||0)).slice(0, limit);
         } catch (error) {
             errors.push(`${character.name}: ${error.message}`);
             continue;
@@ -82,5 +84,5 @@ export async function scanAllArchives(context, archiveDb, onProgress = () => {})
         }
     }
 
-    return { charactersScanned: eligible.length, totalChats, indexedChats, failedChats, errors };
+    return { charactersScanned: eligible.length, chatsPerCharacter: limit, totalChats, indexedChats, failedChats, errors };
 }
