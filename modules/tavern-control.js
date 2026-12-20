@@ -1,0 +1,135 @@
+const FORBIDDEN_KEY=/(api.?key|token|secret|password|authorization|credential|private.?key)/i;
+const SAFE_SCOPES=new Set(['powerUserSettings','extensionSettings']);
+const ALLOWED_CARD_FIELDS=new Set(['description','personality','scenario','first_mes','mes_example','creator_notes','creator','tags','system_prompt','post_history_instructions']);
+function clone(value){return structuredClone(value);}
+function clean(value,depth=0){
+    if(depth>5)return '[depth-limit]';
+    if(value===null||['string','number','boolean'].includes(typeof value))return typeof value==='string'?value.slice(0,1800):value;
+    if(Array.isArray(value))return value.slice(0,30).map(x=>clean(x,depth+1));
+    if(typeof value==='object'){const out={};for(const [k,v] of Object.entries(value)){if(FORBIDDEN_KEY.test(k)||typeof v==='function')continue;out[k]=clean(v,depth+1);}return out;}
+    return String(value);
+}
+function pathParts(path){
+    if(typeof path!=='string'||!path.trim())throw new Error('Не указан путь настройки.');
+    const parts=path.split('.');
+    if(parts.length>6||parts.some(x=>! /^[A-Za-z0-9_-]{1,64}$/.test(x)||['__proto__','prototype','constructor'].includes(x)||FORBIDDEN_KEY.test(x)))throw new Error('Недопустимый путь настройки.');
+    return parts;
+}
+function setPath(root,parts,value){
+    let node=root;
+    for(const part of parts.slice(0,-1)){if(!node[part]||typeof node[part]!=='object'||Array.isArray(node[part]))node[part]={};node=node[part];}
+    node[parts.at(-1)]=value;
+}
+export function createTavernControl({context,storage,adminActions,world,reminders}){
+    const live=()=>globalThis.SillyTavern?.getContext?.()||context;
+    const style=(id,css)=>{let el=document.getElementById(id);if(!el){el=document.createElement('style');el.id=id;document.head.append(el);}el.textContent=css;};
+    function snapshot(){
+        const c=live(),p=c.powerUserSettings||{},e=c.extensionSettings||{};
+        const characters=(c.characters||[]).slice(0,100).map(x=>({name:x.name,avatar:x.avatar,description:String(x.description||'').slice(0,500),personality:String(x.personality||'').slice(0,500)}));
+        const personas=Object.entries(p.personas||{}).slice(0,50).map(([avatar,name])=>({avatar,name,description:String(p.persona_descriptions?.[avatar]?.description||'').slice(0,500)}));
+        const current=(c.chat||[]).slice(-12).map(m=>({name:m.name,is_user:!!m.is_user,text:String(m.mes||'').slice(0,900)}));
+        const safeSettings={powerUserSettings:clean(p),extensionSettings:clean(e)};
+        return {
+            localTime:new Date().toLocaleString(),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,
+            activeChat:{chatId:c.chatId||null,groupId:c.groupId||null,character:c.character?.name||c.characters?.[c.characterId]?.name||null,messageCount:c.chat?.length||0,recentMessages:current},
+            characters,personas,settings:safeSettings,
+            indexedChats:(storage.get().chatIndex||storage.get().chats||[]).slice(0,120),
+            recentEvents:(storage.get().events||[]).slice(-40)
+        };
+    }
+    async function openChat(params){
+        const c=live(),avatar=String(params.avatar||'');
+        const character=(c.characters||[]).find(x=>x.avatar===avatar||x.name===params.character);
+        if(!character)throw new Error('Карточка для открытия чата не найдена.');
+        const index=(c.characters||[]).indexOf(character);
+        if(typeof c.selectCharacterById!=='function'||typeof c.openCharacterChat!=='function')throw new Error('Эта версия SillyTavern не предоставляет API открытия чата.');
+        await c.selectCharacterById(index);
+        await c.openCharacterChat(String(params.chatName||''));
+        return {message:'Открыт чат персонажа '+character.name+'.'};
+    }
+    async function interject(params){
+        const c=live(),text=String(params.text||'').trim();
+        if(!text||text.length>1800)throw new Error('Реплика должна содержать от 1 до 1800 символов.');
+        if(!Array.isArray(c.chat))throw new Error('Нет активного чата.');
+        const last=c.chat.at(-1);
+        if(last?.extra?.loadAdministratorInterjection)throw new Error('Load уже оставил реплику в этом ходе.');
+        c.chat.push({name:'Load',is_user:false,is_system:false,mes:text,send_date:Date.now(),extra:{loadAdministratorInterjection:true}});
+        await c.saveChat?.();await c.printMessages?.();
+        return {message:'Отдельная реплика Load добавлена в активный чат.'};
+    }
+    async function setSetting(params){
+        const c=live(),scope=String(params.scope||''),parts=pathParts(params.path);
+        if(!SAFE_SCOPES.has(scope))throw new Error('Разрешено изменять только powerUserSettings и extensionSettings.');
+        const root=c[scope];if(!root||typeof root!=='object')throw new Error('Настройки '+scope+' недоступны.');
+        const before=clone(root);setPath(root,parts,params.value);
+        try{
+            if(typeof c.saveSettingsDebounced==='function')c.saveSettingsDebounced();
+            else if(typeof c.saveSettings==='function')await c.saveSettings();
+            else throw new Error('SillyTavern не предоставил функцию сохранения настроек.');
+        }catch(error){for(const key of Object.keys(root))delete root[key];Object.assign(root,before);throw error;}
+        storage.addBackup?.({kind:'settings',target:scope+'.'+parts.join('.'),content:JSON.stringify(before),contentType:'application/json'});
+        return {message:'Настройка сохранена: '+scope+'.'+parts.join('.')};
+    }
+    async function executeAutonomous(type,params={},cfg={}){
+        switch(type){
+            case 'do_nothing':return {message:'Load решил пока не вмешиваться.'};
+            case 'write_journal':adminActions.writeJournal(params.title,params.text);return {message:'Запись добавлена в дневник.'};
+            case 'set_mood':world.setMood(params.mood,params.reason||'Собственное решение Load');return {message:'Настроение изменено.'};
+            case 'set_theme':
+                if(cfg.allowAppearanceChanges===false)throw new Error('Автономное изменение оформления отключено.');
+                return adminActions.executeDirect('setTheme',{accent:params.accent,background:params.background,wallpaper:params.wallpaper});
+            case 'set_chat_style':
+                if(cfg.allowAppearanceChanges===false)throw new Error('Изменение стиля чата отключено.');
+                style('load-agent-chat-style',String(params.css||'').slice(0,12000));
+                storage.addEvent?.({type:'LOAD_CHAT_STYLE_CHANGED',timestamp:Date.now(),summary:String(params.reason||'Load изменил стиль чата').slice(0,200)});
+                return {message:'Локальный стиль чата изменён.'};
+            case 'edit_own_card':
+            case 'edit_character_card':{
+                if(cfg.allowCardEdits===false)throw new Error('Автономное редактирование карточек отключено.');
+                const avatar=type==='edit_own_card'?String(storage.get().binding?.avatar||params.avatar||''):String(params.avatar||'');
+                const field=String(params.field||'');
+                if(!ALLOWED_CARD_FIELDS.has(field))throw new Error('Поле карточки не входит в разрешённый список.');
+                return adminActions.executeDirect('editCard',{avatar_url:avatar,field,value:String(params.value||'')});
+            }
+            case 'create_persona':
+                throw new Error('Создание новой нативной персоны требует отдельного API создания аватара; пока доступно редактирование существующих персон.');
+            case 'edit_persona':{
+                if(cfg.allowPersonaEdits===false)throw new Error('Автономное редактирование персон отключено.');
+                const c=live(),avatar=String(params.avatar||''),name=String(params.name||'').slice(0,100),description=String(params.description||'').slice(0,8000);
+                if(!avatar||!c.powerUserSettings?.personas?.[avatar])throw new Error('Персона не найдена в текущих настройках.');
+                const settings=c.powerUserSettings;
+                settings.persona_descriptions ||= {};
+                settings.persona_descriptions[avatar]={...(settings.persona_descriptions[avatar]||{}),title:name,description};
+                if(name)settings.personas[avatar]=name;
+                if(typeof c.saveSettingsDebounced==='function')c.saveSettingsDebounced();else throw new Error('Нет API сохранения пользовательских настроек.');
+                return {message:'Персона обновлена.'};
+            }
+            case 'edit_preset':
+                throw new Error('Редактирование активного пресета требует отдельного адаптера конкретного API-пресета; расширение не будет притворяться, что обычное поле настроек изменило пресет.');
+            case 'open_own_chat':
+                if(!cfg.allowChatNavigation)throw new Error('Автономная навигация отключена.');
+                return actions.openOwnChat();
+            case 'open_chat':
+                if(!cfg.allowChatNavigation)throw new Error('Автономная навигация отключена.');
+                return openChat(params);
+            case 'interject':
+                if(cfg.actInOtherChats===false)throw new Error('Вмешательство в другие чаты отключено.');
+                return interject(params);
+            case 'create_reminder':
+                return reminders.schedule(Number(params.minutes)||60,String(params.message||'Я хотел напомнить о себе.'));
+            case 'rename_chat':
+                if(!cfg.allowDestructiveActions)throw new Error('Переименование чатов отключено в автономном режиме.');
+                return adminActions.executeDirect('renameChat',{avatar_url:params.avatar,oldFileName:params.chatName,newFileName:params.newName});
+            case 'delete_chat':
+                if(!cfg.allowDestructiveActions)throw new Error('Удаление чатов требует включения разрушительных автономных действий.');
+                return adminActions.executeDirect('deleteChat',{avatar_url:params.avatar,fileName:params.chatName});
+            case 'delete_character_card':
+                if(!cfg.allowDestructiveActions)throw new Error('Удаление карточек требует включения разрушительных автономных действий.');
+                return adminActions.executeDirect('deleteCard',{avatar_url:params.avatar,deleteChats:false});
+            case 'set_setting':
+                return setSetting(params);
+            default:throw new Error('Неизвестное автономное действие: '+type);
+        }
+    }
+    return {snapshot,executeAutonomous,setSetting,openChat,interject};
+}
