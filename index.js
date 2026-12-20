@@ -14,6 +14,7 @@ import { buildDashboard } from './ui/dashboard.js';
 import { createPresenceTracker } from './modules/presence.js';
 import { createReminderManager } from './modules/reminders.js';
 import { registerLoadActionTool } from './modules/load-tools.js';
+import { mountLoadCompanion } from './modules/companion.js';
 
 let liveSyncInstance=null;
 let unregisterLoadTool=null;
@@ -21,6 +22,7 @@ let presenceInstance=null;
 let reminderInstance=null;
 let actionToolInstance=null;
 let unregisterActionTool=null;
+let unmountCompanion=null;
 globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,type) {
     try {
         const context=SillyTavern.getContext();
@@ -133,7 +135,7 @@ jQuery(async () => {
         },
         onScanCharacters:()=>scanCharacters(SillyTavern.getContext()),
         onScanPersonas:()=>scanPersonas(SillyTavern.getContext()),
-        onScanArchives:progress=>scanAllArchives(SillyTavern.getContext(),archiveDb,progress),
+        onScanArchives:(progress,limit)=>scanAllArchives(SillyTavern.getContext(),archiveDb,progress,limit),
         onExport:async()=>storage.exportData(await archiveDb.all()),
         onClear:async()=>{storage.clear();await archiveDb.clear();reminderInstance?.clear();},
         onAnalyze:async()=>{if(!capabilities.allows('relationshipAnalysis'))throw new Error('Анализ отношений отключён.');if(!capabilities.allows('readLogs'))throw new Error('Чтение логов отключено.');return analyzeLocalArchive(SillyTavern.getContext(),binding,storage);},
@@ -141,6 +143,7 @@ jQuery(async () => {
     });
     const host=document.querySelector('#extensions_settings2');
     if(host)host.append(panel);
+    unmountCompanion=mountLoadCompanion({storage,onOpenChat:()=>actionToolInstance?.openOwnChat()});
     const menu=document.querySelector('#extensionsMenu');
     if(menu && !document.querySelector('#load-admin-menu-button')) {
         const menuButton=document.createElement('div');
@@ -169,6 +172,8 @@ export function onDisable() {
     reminderInstance?.destroy();
     reminderInstance=null;
     actionToolInstance=null;
+    unmountCompanion?.();
+    unmountCompanion=null;
     presenceInstance?.destroy();
     presenceInstance=null;
 }
