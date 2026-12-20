@@ -160,6 +160,14 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 requireCapability('tabNavigation');
                 if(!cfg.allowChatNavigation)throw new Error('Автономная навигация отключена.');
                 return openChat(params);
+            case 'open_group_chat':{
+                requireCapability('tabNavigation');
+                if(!cfg.allowChatNavigation)throw new Error('Автономная навигация отключена.');
+                const c=live(),groupId=String(params.groupId||''),chatId=String(params.chatId||'');
+                if(!groupId||!chatId||typeof c.openGroupChat!=='function')throw new Error('Групповой чат или API его открытия недоступны.');
+                await c.openGroupChat(groupId,chatId);
+                return {message:'Открыт групповой чат.'};
+            }
             case 'open_tab':{
                 requireCapability('tabNavigation');
                 if(!cfg.allowChatNavigation)throw new Error('Автономная навигация отключена.');
