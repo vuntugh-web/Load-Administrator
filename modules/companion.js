@@ -5,6 +5,10 @@ export function mountLoadCompanion({storage,world,onOpenChat}){
  document.getElementById('load-companion-launcher')?.remove();document.getElementById('load-companion-panel')?.remove();
  const launcher=document.createElement('button');launcher.id='load-companion-launcher';launcher.type='button';launcher.setAttribute('aria-label','Открыть личное пространство Load');
  const panel=document.createElement('section');panel.id='load-companion-panel';panel.hidden=true;
+ // Inline critical styles: the companion must remain visible even if the extension CSS is delayed or fails.
+ launcher.style.cssText='position:fixed!important;right:16px;bottom:92px;left:auto;top:auto;z-index:2147483000;width:78px;height:78px;padding:0;border:0;background:transparent;display:grid;place-items:center;touch-action:none;cursor:grab;filter:drop-shadow(0 3px 8px #0009)';
+ panel.style.cssText='position:fixed;right:16px;bottom:180px;z-index:2147483001;width:min(390px,calc(100vw - 24px));max-height:72vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid #9876c9;border-radius:15px;background:#211a2b;color:#f3edf8;box-shadow:0 10px 34px #000b';
+ panel.hidden=true;
  panel.innerHTML='<header><b>LOAD · PRIVATE SPACE</b><button type="button" data-close aria-label="Закрыть">×</button></header><nav class="lac-tabs"></nav><main class="lac-content"></main><footer><button type="button" data-chat>Открыть чат Load</button></footer>';
  document.body.append(launcher,panel);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -48,10 +52,16 @@ export function mountLoadCompanion({storage,world,onOpenChat}){
   if(e.target.closest('[data-save-appearance]')){const accent=panel.querySelector('#lac-accent').value;world.setAppearance({accent});document.documentElement.style.setProperty('--load-accent',accent);render();}
  });
  restore();setImage();render();
+ // Keep the launcher attached to the top-level document even when Tavern rerenders its panels.
+ const keepAlive=new MutationObserver(()=>{if(!launcher.isConnected&&document.body)document.body.append(launcher);if(!panel.isConnected&&document.body)document.body.append(panel);});
+ keepAlive.observe(document.documentElement,{childList:true,subtree:true});
+ // Inline sticker sizing and visibility are independent from style.css loading.
+ launcher.style.visibility='visible';launcher.style.opacity='1';launcher.style.pointerEvents='auto';
+
  const boundChat=ctx=>{try{const bound=JSON.parse(localStorage.getItem('load-administrator-binding-v1')||'null'),ch=ctx?.characters?.[ctx?.characterId];return Boolean(bound?.avatar&&ch?.avatar===bound.avatar);}catch{return false;}};
  const updateMood=()=>{const context=globalThis.SillyTavern?.getContext?.();if(!boundChat(context))return;const chat=context?.chat||[],last=[...chat].reverse().find(m=>m&&!m.is_user&&!m.is_system);if(last){const mood=world.inferMood(last.mes);if(mood&&world.get().mood!==mood){world.setMood(mood,'Тон последнего сообщения в чате Load');setImage();}}};
  const observer=new MutationObserver(updateMood);
  const chatRoot=document.querySelector('#chat');if(chatRoot)observer.observe(chatRoot,{childList:true,subtree:true});
  const timer=setInterval(()=>{updateMood();world.maybeInitiate?.();const d=world.get();launcher.classList.toggle('has-new',(storage.get().companionInbox||[]).some(x=>x.status==='new')||(d.letters||[]).some(x=>!x.read));if(!panel.hidden)render();},45000);
- return()=>{observer.disconnect();clearInterval(timer);launcher.remove();panel.remove();};
+ return()=>{observer.disconnect();keepAlive.disconnect();clearInterval(timer);launcher.remove();panel.remove();};
 }
