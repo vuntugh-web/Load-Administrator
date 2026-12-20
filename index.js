@@ -16,6 +16,9 @@ import { createReminderManager } from './modules/reminders.js';
 import { registerLoadActionTool } from './modules/load-tools.js';
 import { mountLoadCompanion } from './modules/companion.js';
 import { createCompanionWorld } from './modules/companion-world.js';
+import { createAutonomousAgent } from './modules/autonomous-agent.js';
+import { createTavernControl } from './modules/tavern-control.js';
+import { generateQuietPrompt } from '../../../../script.js';
 
 let liveSyncInstance=null;
 let unregisterLoadTool=null;
@@ -24,6 +27,7 @@ let reminderInstance=null;
 let actionToolInstance=null;
 let unregisterActionTool=null;
 let unmountCompanion=null;
+let autonomousAgentInstance=null;
 try { localStorage.removeItem('load-administrator-api-v1'); } catch {}
 globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,type) {
     try {
@@ -113,6 +117,31 @@ jQuery(async () => {
     restoreLoadTheme();
     const observer=createObserver(context,storage,capabilities);
     liveSyncInstance=createLiveSync(storage,archiveDb,binding);
+    // The autonomous supervisor listens to Tavern-wide events and uses the active ST model
+    // through generateQuietPrompt. It is independent of which character is currently open.
+    const tavernControl=createTavernControl({
+        context,storage,adminActions,world,reminders:reminderInstance,
+        openOwnChat:()=>actionToolInstance?.openOwnChat()
+    });
+    autonomousAgentInstance=createAutonomousAgent({
+        context,storage,world,actions:tavernControl,generateQuietPrompt,
+        getSnapshot:async()=>{
+            const snapshot=tavernControl.snapshot();
+            const archives=await archiveDb.all();
+            snapshot.recentArchivedChats=archives.slice(0,40).map(x=>({
+                character:x.characterName,chat:x.fileName,messages:(x.messages||[]).slice(-6).map(m=>({
+                    name:m.name,isUser:m.isUser,text:String(m.text||'').slice(0,500)
+                }))
+            }));
+            snapshot.loadCard=binding.get();
+            snapshot.loadMemory=(storage.get().memories||[]).slice(0,40);
+            snapshot.loadJournal=(storage.get().journal||[]).slice(0,20);
+            snapshot.loadMood=world.get?.()||{};
+            return snapshot;
+        },
+        onStatus:state=>document.dispatchEvent(new CustomEvent('load-agent-status',{detail:state}))
+    });
+    autonomousAgentInstance.start();
 
     if(typeof context.registerFunctionTool==='function') {
         try {
@@ -207,11 +236,13 @@ jQuery(async () => {
     }
     observer.start();
     liveSyncInstance.attach();
-    console.info('[Load Administrator] v1.2 Unified Load world, admin tools and companion online.');
+    console.info('[Load Administrator] v3 autonomous supervisor, Tavern-wide event observer and companion online.');
 });
 
 export function onDisable() {
     liveSyncInstance?.detach();
+    autonomousAgentInstance?.stop();
+    autonomousAgentInstance=null;
     unregisterLoadTool?.();
     unregisterActionTool?.();
     reminderInstance?.destroy();
