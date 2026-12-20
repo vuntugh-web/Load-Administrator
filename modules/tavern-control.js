@@ -31,11 +31,15 @@ export function createTavernControl({context,storage,adminActions,world,reminder
         const characters=(c.characters||[]).slice(0,100).map(x=>({name:x.name,avatar:x.avatar,description:String(x.description||'').slice(0,500),personality:String(x.personality||'').slice(0,500)}));
         const personas=Object.entries(p.personas||{}).slice(0,50).map(([avatar,name])=>({avatar,name,description:String(p.persona_descriptions?.[avatar]?.description||'').slice(0,500)}));
         const current=(c.chat||[]).slice(-12).map(m=>({name:m.name,is_user:!!m.is_user,text:String(m.mes||'').slice(0,900)}));
-        const safeSettings={powerUserSettings:clean(p),extensionSettings:clean(e)};
+        const safeSettings={powerUserSettings:clean(p),extensionSettings:clean(e),chatCompletionSettings:clean(c.chatCompletionSettings||{}),textCompletionSettings:clean(c.textCompletionSettings||{})};
+        const presets={};
+        for(const apiId of ['openai','textgenerationwebui','kobold','novel','context','instruct','sysprompt','reasoning']){
+            try{const pm=c.getPresetManager?.(apiId);if(pm){const name=pm.getSelectedPresetName?.();presets[apiId]={name,settings:clean(pm.getPresetSettings?.(name)||{})};}}catch{}
+        }
         return {
             localTime:new Date().toLocaleString(),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,
             activeChat:{chatId:c.chatId||null,groupId:c.groupId||null,character:c.character?.name||c.characters?.[c.characterId]?.name||null,messageCount:c.chat?.length||0,recentMessages:current},
-            characters,personas,groups:(c.groups||[]).slice(0,60).map(g=>({id:g.id,name:g.name,activeChat:g.chat_id,chats:(g.chats||[]).slice(0,40)})),settings:safeSettings,
+            characters,personas,presets,groups:(c.groups||[]).slice(0,60).map(g=>({id:g.id,name:g.name,activeChat:g.chat_id,chats:(g.chats||[]).slice(0,40)})),settings:safeSettings,
             indexedChats:(storage.get().chatIndex||storage.get().chats||[]).slice(0,120),
             recentEvents:(storage.get().events||[]).slice(-40)
         };
