@@ -164,14 +164,14 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 requireCapability('tabNavigation');
                 if(!cfg.allowChatNavigation)throw new Error('Автономная навигация отключена.');
                 const tabs={
-                    extensions:'#extensions_settings',
-                    characters:'#rm_print_characters_block',
-                    personas:'#persona-management-button',
-                    backgrounds:'#backgrounds-button',
-                    world_info:'#WorldInfo',
-                    user_settings:'#user-settings-button',
-                    advanced_formatting:'#advanced-formatting-button',
-                    presets:'#openai_settings',
+                    extensions:'#extensions_settings .drawer-toggle, #extensions_settings',
+                    characters:'#rm_button_panel_pin, #rm_print_characters_block',
+                    personas:'#persona-management-button .drawer-toggle',
+                    backgrounds:'#backgrounds-drawer-toggle',
+                    world_info:'#WI-SP-button .drawer-toggle',
+                    user_settings:'#user-settings-button .drawer-toggle',
+                    advanced_formatting:'#advanced-formatting-button .drawer-toggle',
+                    presets:'#openai_settings .inline-drawer-toggle, #openai_settings',
                     chat:'#chat',
                 };
                 const selector=tabs[String(params.tab||'')];
