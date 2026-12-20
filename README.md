@@ -28,8 +28,8 @@ A local-first SillyTavern extension for a bound Load character. It indexes acces
 ## Existing features
 - Automatic prompt injection through SillyTavern's generate_interceptor, scoped to the bound character and enabled by the user.
 - Local live synchronization of the active chat through available SillyTavern events.
-- Manual indexing of older accessible chat archives, character cards, and user personas.
-- On-demand model-assisted archive analysis using the currently selected SillyTavern generation API.
+- Manual indexing of only the newest N chat archives globally across all character cards (default 10, configurable 1–30), plus character cards and user personas.
+- On-demand model-assisted archive analysis using the currently selected SillyTavern generation API; the resulting report is saved as a local Load memory note.
 - Read-only Tavern and extension inventory monitor.
 - Russian yandere personality profile with evidence boundaries.
 
@@ -39,7 +39,7 @@ A local-first SillyTavern extension for a bound Load character. It indexes acces
 3. Index character cards and user personas.
 4. Select the Load card and bind it.
 5. Index accessible older chat archives once.
-6. Keep automatic injection and live synchronization enabled if desired.
+6. Set the global recent-chat limit (default 10) before indexing. Load reads only that many newest chats across the whole Tavern, not 10 per character.\n7. Keep automatic injection and live synchronization enabled if desired.
 7. Review the 12 capability switches and disable anything you do not want Load to use.
 
 ## Important capability boundaries
