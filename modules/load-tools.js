@@ -37,9 +37,12 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
    case 'renameCard':
     requirePermission(capabilities,'cards');
     return adminActions.executeDirect('renameCard',{avatar_url:args.avatar_url,newName:args.newName});
-   case 'deleteCard':
+   case 'deleteCard':{
     requirePermission(capabilities,'cards');
+    const bound=binding.get();
+    if(bound?.avatar && bound.avatar===args.avatar_url)throw new Error('Load не может удалить собственную привязанную карточку.');
     return adminActions.executeDirect('deleteCard',{avatar_url:args.avatar_url,deleteChats:false});
+   }
    case 'interject':{
     requirePermission(capabilities,'suggestions');
     const live=getLiveContext();
