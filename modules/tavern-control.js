@@ -22,8 +22,9 @@ function setPath(root,parts,value){
     for(const part of parts.slice(0,-1)){if(!node[part]||typeof node[part]!=='object'||Array.isArray(node[part]))node[part]={};node=node[part];}
     node[parts.at(-1)]=value;
 }
-export function createTavernControl({context,storage,adminActions,world,reminders,openOwnChat,binding,getUserAvatars,setUserAvatar}){
+export function createTavernControl({context,storage,adminActions,world,reminders,openOwnChat,binding,getUserAvatars,setUserAvatar,capabilities}){
     const live=()=>globalThis.SillyTavern?.getContext?.()||context;
+    const requireCapability=id=>{if(capabilities&&!capabilities.allows(id))throw new Error('Полномочие отключено: '+id);};
     const style=(id,css)=>{let el=document.getElementById(id);if(!el){el=document.createElement('style');el.id=id;document.head.append(el);}el.textContent=css;};
     function snapshot(){
         const c=live(),p=c.powerUserSettings||{},e=c.extensionSettings||{};
@@ -60,6 +61,7 @@ export function createTavernControl({context,storage,adminActions,world,reminder
         return {message:'Отдельная реплика Load добавлена в активный чат.'};
     }
     async function setSetting(params){
+        requireCapability('settings');
         const c=live(),scope=String(params.scope||''),parts=pathParts(params.path);
         if(!SAFE_SCOPES.has(scope))throw new Error('Разрешено изменять только настройки SillyTavern, пользовательские настройки и настройки расширений.');
         const root=c[scope];if(!root||typeof root!=='object')throw new Error('Настройки '+scope+' недоступны.');
@@ -78,18 +80,21 @@ export function createTavernControl({context,storage,adminActions,world,reminder
     async function executeAutonomous(type,params={},cfg={}){
         switch(type){
             case 'do_nothing':return {message:'Load решил пока не вмешиваться.'};
-            case 'write_journal':adminActions.writeJournal(params.title,params.text);return {message:'Запись добавлена в дневник.'};
+            case 'write_journal':requireCapability('longMemory');adminActions.writeJournal(params.title,params.text);return {message:'Запись добавлена в дневник.'};
             case 'set_mood':world.setMood(params.mood,params.reason||'Собственное решение Load');return {message:'Настроение изменено.'};
             case 'set_theme':
+                requireCapability('appearance');
                 if(cfg.allowAppearanceChanges===false)throw new Error('Автономное изменение оформления отключено.');
                 return adminActions.executeDirect('setTheme',{accent:params.accent,background:params.background,wallpaper:params.wallpaper});
             case 'set_chat_style':
+                requireCapability('appearance');
                 if(cfg.allowAppearanceChanges===false)throw new Error('Изменение стиля чата отключено.');
                 style('load-agent-chat-style',String(params.css||'').slice(0,12000));
                 storage.addEvent?.({type:'LOAD_CHAT_STYLE_CHANGED',timestamp:Date.now(),summary:String(params.reason||'Load изменил стиль чата').slice(0,200)});
                 return {message:'Локальный стиль чата изменён.'};
             case 'edit_own_card':
             case 'edit_character_card':{
+                requireCapability('cards');
                 if(cfg.allowCardEdits===false)throw new Error('Автономное редактирование карточек отключено.');
                 const avatar=type==='edit_own_card'?String(binding?.get?.()?.avatar||params.avatar||''):String(params.avatar||'');
                 const field=String(params.field||'');
@@ -97,6 +102,7 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 return adminActions.executeDirect('editCard',{avatar_url:avatar,field,value:String(params.value||'')});
             }
             case 'create_persona':{
+                requireCapability('personas');requireCapability('nativePersonas');
                 if(cfg.allowPersonaEdits===false)throw new Error('Автономное создание персон отключено.');
                 const c=live(),name=String(params.name||'Новая персона Load').slice(0,100),description=String(params.description||'').slice(0,8000);
                 const avatars=typeof getUserAvatars==='function'?await getUserAvatars(false):[];
@@ -111,6 +117,7 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 return {message:'Создана персона «'+name+'» на основе аватара '+avatar+'.'};
             }
             case 'edit_persona':{
+                requireCapability('personas');requireCapability('nativePersonas');
                 if(cfg.allowPersonaEdits===false)throw new Error('Автономное редактирование персон отключено.');
                 const c=live(),avatar=String(params.avatar||''),name=String(params.name||'').slice(0,100),description=String(params.description||'').slice(0,8000);
                 if(!avatar||!c.powerUserSettings?.personas?.[avatar])throw new Error('Персона не найдена в текущих настройках.');
@@ -123,6 +130,7 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 return {message:'Персона обновлена.'};
             }
             case 'switch_persona':{
+                requireCapability('personas');requireCapability('nativePersonas');
                 const avatar=String(params.avatar||'');
                 if(!avatar||!live().powerUserSettings?.personas?.[avatar])throw new Error('Персона для переключения не найдена.');
                 if(typeof setUserAvatar!=='function')throw new Error('Функция переключения персоны недоступна.');
@@ -130,6 +138,7 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 return {message:'Активная персона изменена.'};
             }
             case 'edit_preset':{
+                requireCapability('presets');
                 if(cfg.allowPresetEdits===false)throw new Error('Автономное редактирование пресетов отключено.');
                 const c=live(),pm=c.getPresetManager?.(params.apiId||undefined);
                 if(!pm)throw new Error('Менеджер пресетов недоступен для текущего API.');
@@ -144,12 +153,15 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 return {message:'Пресет «'+name+'» обновлён: '+parts.join('.')};
             }
             case 'open_own_chat':
+                requireCapability('openOwnChat');requireCapability('tabNavigation');
                 if(!cfg.allowChatNavigation)throw new Error('Автономная навигация отключена.');
                 return openOwnChat();
             case 'open_chat':
+                requireCapability('tabNavigation');
                 if(!cfg.allowChatNavigation)throw new Error('Автономная навигация отключена.');
                 return openChat(params);
             case 'open_tab':{
+                requireCapability('tabNavigation');
                 if(!cfg.allowChatNavigation)throw new Error('Автономная навигация отключена.');
                 const tabs={
                     extensions:'#extensions_settings',
@@ -170,17 +182,22 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 return {message:'Load открыл раздел Tavern: '+params.tab};
             }
             case 'interject':
+                requireCapability('suggestions');
                 if(cfg.actInOtherChats===false)throw new Error('Вмешательство в другие чаты отключено.');
                 return interject(params);
             case 'create_reminder':
+                requireCapability('reminders');
                 return reminders.schedule(Number(params.minutes)||60,String(params.message||'Я хотел напомнить о себе.'));
             case 'rename_chat':
+                requireCapability('chats');
                 if(!cfg.allowDestructiveActions)throw new Error('Переименование чатов отключено в автономном режиме.');
                 return adminActions.executeDirect('renameChat',{avatar_url:params.avatar,oldFileName:params.chatName,newFileName:params.newName});
             case 'delete_chat':
+                requireCapability('chats');
                 if(!cfg.allowDestructiveActions)throw new Error('Удаление чатов требует включения разрушительных автономных действий.');
                 return adminActions.executeDirect('deleteChat',{avatar_url:params.avatar,fileName:params.chatName});
             case 'delete_character_card':
+                requireCapability('cards');
                 if(!cfg.allowDestructiveActions)throw new Error('Удаление карточек требует включения разрушительных автономных действий.');
                 return adminActions.executeDirect('deleteCard',{avatar_url:params.avatar,deleteChats:false});
             case 'set_setting':
