@@ -30,7 +30,7 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
   }
   function requirePermission(id){if(!capabilities.allows(id))throw new Error('Полномочие отключено: '+id);}
   function requireString(v,label){if(typeof v!=='string'||!v.trim())throw new Error('Не указано поле: '+label);return v.trim();}
-  function assertKnownCard(avatar){const known=(storage.get().characters||[]).some(x=>x.avatar===avatar);if(!known)throw new Error('Карточка не найдена в локальном индексе. Сначала обнови индекс карточек.');}
+  function assertKnownCard(avatar){const known=(storage.get().characters||[]).some(x=>x.avatar===avatar)||(context?.characters||[]).some(x=>x?.avatar===avatar);if(!known)throw new Error('Карточка не найдена в текущей Tavern. Обнови список персонажей и повтори действие.');}
   async function assertKnownChat(avatar,fileName){assertKnownCard(avatar);const list=await post('/api/characters/chats',{avatar_url:avatar,simple:true});const wanted=fileName.replace(/\.jsonl$/i,'')+'.jsonl';if(!Array.isArray(list)||!list.some(x=>x.file_name===wanted))throw new Error('Чат не найден у выбранной карточки. Проверь точное имя и обнови индекс.');}
   async function execute(item) {
     const d=item.details||{};
