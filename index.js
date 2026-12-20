@@ -16,7 +16,6 @@ import { createReminderManager } from './modules/reminders.js';
 import { registerLoadActionTool } from './modules/load-tools.js';
 import { mountLoadCompanion } from './modules/companion.js';
 import { createCompanionWorld } from './modules/companion-world.js';
-import { createApiNotes } from './modules/api-notes.js';
 
 let liveSyncInstance=null;
 let unregisterLoadTool=null;
@@ -76,7 +75,6 @@ jQuery(async () => {
     const capabilities=createCapabilities(storage);
     presenceInstance=createPresenceTracker(storage);
     const world=createCompanionWorld(storage,archiveDb);
-    const apiNotes=createApiNotes(storage,archiveDb,world);
     if(!globalThis.loadAdminCompanionBridgeInstalled){
         globalThis.loadAdminCompanionBridgeInstalled=true;
         document.addEventListener('load-admin-companion-mood',event=>{
