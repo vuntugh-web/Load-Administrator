@@ -126,9 +126,9 @@ export function createTavernControl({context,storage,adminActions,world,reminder
             }
             case 'edit_preset':{
                 if(cfg.allowPresetEdits===false)throw new Error('Автономное редактирование пресетов отключено.');
-                const c=live(),pm=c.getPresetManager?.();
+                const c=live(),pm=c.getPresetManager?.(params.apiId||undefined);
                 if(!pm)throw new Error('Менеджер пресетов недоступен для текущего API.');
-                const name=pm.getSelectedPresetName?.();
+                const name=String(params.name||pm.getSelectedPresetName?.()||'');
                 if(!name)throw new Error('Не выбран пресет для редактирования.');
                 const preset=pm.getPresetSettings?.(name);
                 if(!preset||typeof preset!=='object')throw new Error('Не удалось прочитать текущий пресет.');
@@ -144,6 +144,26 @@ export function createTavernControl({context,storage,adminActions,world,reminder
             case 'open_chat':
                 if(!cfg.allowChatNavigation)throw new Error('Автономная навигация отключена.');
                 return openChat(params);
+            case 'open_tab':{
+                if(!cfg.allowChatNavigation)throw new Error('Автономная навигация отключена.');
+                const tabs={
+                    extensions:'#extensions_settings',
+                    characters:'#rm_print_characters_block',
+                    personas:'#persona-management-button',
+                    backgrounds:'#backgrounds-button',
+                    world_info:'#WorldInfo',
+                    user_settings:'#user-settings-button',
+                    advanced_formatting:'#advanced-formatting-button',
+                    presets:'#openai_settings',
+                    chat:'#chat',
+                };
+                const selector=tabs[String(params.tab||'')];
+                if(!selector)throw new Error('Неизвестная вкладка Tavern.');
+                const target=document.querySelector(selector);
+                if(!target)throw new Error('Вкладка недоступна в текущей версии SillyTavern: '+params.tab);
+                target.click();
+                return {message:'Load открыл раздел Tavern: '+params.tab};
+            }
             case 'interject':
                 if(cfg.actInOtherChats===false)throw new Error('Вмешательство в другие чаты отключено.');
                 return interject(params);
