@@ -213,6 +213,24 @@ export function createTavernControl({context,storage,adminActions,world,reminder
                 if(cfg.allowCardEdits===false)throw new Error('Автономное редактирование карточек отключено.');
                 if(String(params.avatar||'')===String(binding?.get?.()?.avatar||''))throw new Error('Load не будет переименовывать собственную привязанную карточку без отдельного механизма переноса привязки.');
                 return adminActions.executeDirect('renameCard',{avatar_url:params.avatar,newName:params.newName});
+            case 'delete_group_chat':{
+                requireCapability('chats');
+                if(!cfg.allowDestructiveActions)throw new Error('Удаление групповых чатов требует включения разрушительных автономных действий.');
+                const c=live(),groupId=String(params.groupId||''),chatId=String(params.chatId||''),group=(c.groups||[]).find(x=>x.id===groupId);
+                if(!group||!Array.isArray(group.chats)||!group.chats.includes(chatId))throw new Error('Групповой чат не найден.');
+                if(String(c.groupId||'')===groupId&&String(c.chatId||'')===chatId)throw new Error('Сначала переключись на другой чат. Нельзя удалять открытый групповой чат.');
+                const raw=await postJson(c,'/api/chats/group/get',{id:chatId});
+                storage.addBackup?.({kind:'group-chat',target:group.name+'/'+chatId,content:JSON.stringify(raw),contentType:'application/json'});
+                const response=await fetch('/api/chats/group/delete',{method:'POST',headers:c.getRequestHeaders?.()||{'Content-Type':'application/json'},body:JSON.stringify({id:chatId}),cache:'no-cache'});
+                if(!response.ok)throw new Error('SillyTavern не смог удалить групповой чат ('+response.status+').');
+                group.chats.splice(group.chats.indexOf(chatId),1);
+                if(group.chat_id===chatId)group.chat_id=group.chats.at(-1)||null;
+                const saved=await fetch('/api/groups/edit',{method:'POST',headers:c.getRequestHeaders?.()||{'Content-Type':'application/json'},body:JSON.stringify(group),cache:'no-cache'});
+                if(!saved.ok)throw new Error('Групповой чат удалён, но не удалось сохранить обновлённый список чатов группы.');
+                const record=await archiveDb.all();const cached=record.find(x=>x.id==='group::'+groupId+'::'+chatId);if(cached)await archiveDb.delete(cached.id);
+                await c.eventSource?.emit?.(c.event_types?.GROUP_CHAT_DELETED,chatId);
+                return {message:'Групповой чат удалён. Локальная резервная копия сохранена.'};
+            }
             case 'delete_character_card':
                 requireCapability('cards');
                 if(String(params.avatar||'')===String(binding?.get?.()?.avatar||''))throw new Error('Load не может удалить собственную привязанную карточку.');
