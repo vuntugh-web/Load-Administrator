@@ -59,7 +59,9 @@ export function mountLoadCompanion({storage,world,onOpenChat}){
   if(e.target.closest('[data-auto-sticker]')){world.setAppearance({customSticker:false});setImage();render();return;}
   if(e.target.closest('[data-save-appearance]')){const accent=panel.querySelector('#lac-accent').value;world.setAppearance({accent});document.documentElement.style.setProperty('--load-accent',accent);render();}
  });
- const syncWorldMood=()=>{setImage();if(!panel.hidden)render();};\n document.addEventListener('load-admin-world-mood',syncWorldMood);\n restore();setImage();render();applyEnabled();
+ const syncWorldMood=()=>{setImage();if(!panel.hidden)render();};
+ document.addEventListener('load-admin-world-mood',syncWorldMood);
+ restore();setImage();render();applyEnabled();
  // Keep the launcher attached to the top-level document even when Tavern rerenders its panels.
  const keepAlive=new MutationObserver(()=>{if(!launcher.isConnected&&document.body)document.body.append(launcher);if(!panel.isConnected&&document.body)document.body.append(panel);});
  keepAlive.observe(document.documentElement,{childList:true,subtree:true});
