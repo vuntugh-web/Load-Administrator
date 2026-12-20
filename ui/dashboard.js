@@ -137,10 +137,10 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
             if(b.dataset.a==='personas'){const r=onScanPersonas();storage.setPersonas(r);toastr.success(`Проиндексировано персон: ${r.length}.`);}
             if(b.dataset.a==='archives'){
                 root.querySelector('#la-progress').textContent='Сканирую архивы…';
-                const limit=Math.max(1,Math.min(30,Number(root.querySelector('#la-chat-limit').value)||5));
+                const limit=Math.max(1,Math.min(30,Number(root.querySelector('#la-chat-limit').value)||10));
                 const r=await onScanArchives(p=>root.querySelector('#la-progress').textContent=`${({listing:'Получаю список архивов',indexing:'Индексирую переписки'}[p.phase]||p.phase)}: ${p.character||''} · ${p.indexedChats}/${p.totalChats}`,limit);
-                root.querySelector('#la-progress').textContent=`Завершено: ${r.indexedChats}/${r.totalChats} (до ${r.chatsPerCharacter} на персонажа); ошибок: ${r.failedChats}.`;
-                toastr.success(`Проиндексировано чатов: ${r.indexedChats}.`);
+                root.querySelector('#la-progress').textContent=`Завершено: ${r.indexedChats}/${r.totalChats} из ${r.totalAvailableChats} доступных последних чатов по всей Tavern; ошибок: ${r.failedChats}.`;
+                toastr.success(`Проиндексировано чатов: ${r.indexedChats}.`);if(r.loadNote)toastr.info('Load сохранил личную заметку в локальную память.');
             }
             if(b.dataset.a==='bind'){
                 const selected=root.querySelector('#la-bind-select').value;const i=Number(selected);const chars=storage.get().characters||[];
