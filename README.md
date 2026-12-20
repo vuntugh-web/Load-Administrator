@@ -26,7 +26,7 @@ Load Administrator is a local-first SillyTavern UI extension that gives a bound 
 - Apply local theme and chat-style overlays.
 - Open Load's chat, open another character's chat, and open supported Tavern panels.
 - Add a separate Load message to the active chat without impersonating the active character.
-- Rename chat archives and non-bound character cards after creating backups. Delete chat archives and character cards only when destructive autonomy is explicitly enabled. The active chat, active character, and Load's own bound card are protected by the action layer.
+- Rename chat archives and non-bound character cards after creating backups. Delete character chats, group chats, and character cards only when destructive autonomy is explicitly enabled. The active chat, active character, and Load's own bound card are protected by the action layer.
 
 ## Autonomy controls
 
