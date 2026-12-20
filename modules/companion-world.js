@@ -1,6 +1,6 @@
 const KEY='load-administrator-world-v1';
 const now=()=>Date.now();
-const defaults=()=>({mood:'calm',moodReason:'',moodSince:now(),moodHistory:[],traits:{reserved:50,attached:35,curious:55,jealous:25,playful:35},diary:[],letters:[],secrets:[],events:[],calendar:[],relations:{},appearance:{sticker:'soft-smile',accent:'#9876c9',background:'#17131f'},lore:[],initiative:{enabled:true,lastAt:now(),cooldownHours:8},puzzles:[],milestones:[]});
+const defaults=()=>({mood:'calm',moodReason:'',moodSince:now(),moodHistory:[],traits:{reserved:50,attached:35,curious:55,jealous:25,playful:35},diary:[],letters:[],secrets:[],events:[],calendar:[],relations:{},appearance:{sticker:'soft-smile',customSticker:false,accent:'#9876c9',background:'#17131f'},lore:[],initiative:{enabled:true,lastAt:now(),cooldownHours:8},puzzles:[],milestones:[]});
 export function createCompanionWorld(storage,archiveDb){
  const read=()=>{try{return {...defaults(),...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch{return defaults();}};
  const write=d=>localStorage.setItem(KEY,JSON.stringify(d));
