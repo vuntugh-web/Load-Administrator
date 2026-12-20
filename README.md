@@ -13,7 +13,7 @@ Load Administrator is a local-first SillyTavern UI extension that gives a bound 
 - Existing archive indexing, local memory, relationship summaries, diary, letters, secrets, calendar, and time-away records remain available.
 
 ### Autonomous decision loop
-- Events are coalesced and passed to the selected SillyTavern model via `generateQuietPrompt`.
+- Events are coalesced and passed to the selected SillyTavern model via `generateQuietPrompt`, forced to use the bound Load card even when another character's chat is open.
 - Load can make decisions without waiting for a user message in his own chat. By default, he also wakes periodically every 15 minutes while Tavern is visible, even if no new message arrives. It may choose to do nothing, update mood, write in his diary, change the appearance, edit cards/personas/presets/settings, navigate to a chat or Tavern panel, or occasionally interject in another chat.
 - The dashboard exposes autonomy, rate limits, appearance, cross-chat interjections, and destructive-action controls.
 - Quiet hours, cooldowns, and a per-hour decision limit prevent constant activity.
