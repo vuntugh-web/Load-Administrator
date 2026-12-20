@@ -73,6 +73,10 @@ jQuery(async () => {
     const archiveDb=createArchiveDb();
     const memory=createMemoryManager(storage,archiveDb);
     const capabilities=createCapabilities(storage);
+    const relationships=createRelationshipEngine(storage);
+    const personality=createPersonalityEngine(storage);
+    schedulerInstance=createScheduler(storage,{onDue:item=>storage.addEvent?.({type:'SCHEDULED_TASK_DUE',timestamp:Date.now(),summary:String(item.title||'Инициатива Load').slice(0,240)})});
+    schedulerInstance.start();
     presenceInstance=createPresenceTracker(storage);
     const world=createCompanionWorld(storage,archiveDb);
     if(!globalThis.loadAdminCompanionBridgeInstalled){
@@ -258,4 +262,6 @@ export function onDisable() {
     unmountCompanion=null;
     presenceInstance?.destroy();
     presenceInstance=null;
+    schedulerInstance?.stop();
+    schedulerInstance=null;
 }
