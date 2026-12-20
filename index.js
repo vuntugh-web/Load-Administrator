@@ -18,7 +18,7 @@ import { mountLoadCompanion } from './modules/companion.js';
 import { createCompanionWorld } from './modules/companion-world.js';
 import { createAutonomousAgent } from './modules/autonomous-agent.js';
 import { createTavernControl } from './modules/tavern-control.js';
-import { generateQuietPrompt } from '../../../../script.js';
+import { generateQuietPrompt, getUserAvatars, setUserAvatar } from '../../../../script.js';
 
 let liveSyncInstance=null;
 let unregisterLoadTool=null;
@@ -121,7 +121,7 @@ jQuery(async () => {
     // through generateQuietPrompt. It is independent of which character is currently open.
     const tavernControl=createTavernControl({
         context,storage,adminActions,world,reminders:reminderInstance,binding,
-        openOwnChat:()=>actionToolInstance?.openOwnChat()
+        openOwnChat:()=>actionToolInstance?.openOwnChat(),getUserAvatars,setUserAvatar
     });
     autonomousAgentInstance=createAutonomousAgent({
         context,storage,world,actions:tavernControl,generateQuietPrompt,
