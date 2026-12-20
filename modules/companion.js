@@ -36,7 +36,8 @@ export function mountLoadCompanion({storage,world,onOpenChat}){
  launcher.addEventListener('pointercancel',()=>{dragging=null;});
  panel.addEventListener('click',async e=>{
   const tab=e.target.closest('[data-tab]');if(tab){active=tab.dataset.tab;render();return;}
-  if(e.target.closest('[data-close]')){panel.hidden=true;return;}\n  if(e.target.matches('[data-initiative]')){world.setInitiative({enabled:e.target.checked});return;}
+  if(e.target.closest('[data-close]')){panel.hidden=true;return;}
+  if(e.target.matches('[data-initiative]')){world.setInitiative({enabled:e.target.checked});return;}
   if(e.target.closest('[data-chat]')){try{await onOpenChat?.();}catch(err){if(globalThis.toastr)toastr.error(err.message);}return;}
   const pick=e.target.closest('[data-sticker-choice]');if(pick){world.setAppearance({sticker:pick.dataset.stickerChoice,customSticker:true});setImage();render();return;}
   const reveal=e.target.closest('[data-reveal]');if(reveal){const item=world.get().secrets.find(x=>x.id===reveal.dataset.reveal);if(item){const data=world.get();item.revealed=!item.revealed;localStorage.setItem('load-administrator-world-v1',JSON.stringify(data));render();}return;}
@@ -47,7 +48,8 @@ export function mountLoadCompanion({storage,world,onOpenChat}){
  });
  restore();setImage();render();
  const boundChat=ctx=>{try{const bound=JSON.parse(localStorage.getItem('load-administrator-binding-v1')||'null'),ch=ctx?.characters?.[ctx?.characterId];return Boolean(bound?.avatar&&ch?.avatar===bound.avatar);}catch{return false;}};
- const updateMood=()=>{const context=globalThis.SillyTavern?.getContext?.();if(!boundChat(context))return;const chat=context?.chat||[],last=[...chat].reverse().find(m=>m&&!m.is_user&&!m.is_system);if(last){const mood=world.inferMood(last.mes);if(mood&&world.get().mood!==mood){world.setMood(mood,'Тон последнего сообщения в чате Load');setImage();}}};\n const observer=new MutationObserver(updateMood);
+ const updateMood=()=>{const context=globalThis.SillyTavern?.getContext?.();if(!boundChat(context))return;const chat=context?.chat||[],last=[...chat].reverse().find(m=>m&&!m.is_user&&!m.is_system);if(last){const mood=world.inferMood(last.mes);if(mood&&world.get().mood!==mood){world.setMood(mood,'Тон последнего сообщения в чате Load');setImage();}}};
+ const observer=new MutationObserver(updateMood);
  const chatRoot=document.querySelector('#chat');if(chatRoot)observer.observe(chatRoot,{childList:true,subtree:true});
  const timer=setInterval(()=>{updateMood();world.maybeInitiate?.();if(!panel.hidden)render();},45000);
  return()=>{observer.disconnect();clearInterval(timer);launcher.remove();panel.remove();};
