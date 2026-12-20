@@ -62,7 +62,7 @@ globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,ty
 
 jQuery(async () => {
     const context=SillyTavern.getContext();
-    liveSyncInstance?.detach();autonomousAgentInstance?.stop();archiveWatcherInstance?.stop();observerInstance?.stop();
+    liveSyncInstance?.detach();autonomousAgentInstance?.stop();archiveWatcherInstance?.stop();observerInstance?.stop();schedulerInstance?.stop();
     reminderInstance?.destroy();presenceInstance?.destroy();unregisterLoadTool?.();unregisterActionTool?.();unmountCompanion?.();
     liveSyncInstance=null;autonomousAgentInstance=null;archiveWatcherInstance=null;observerInstance=null;reminderInstance=null;presenceInstance=null;actionToolInstance=null;unregisterLoadTool=null;unregisterActionTool=null;unmountCompanion=null;
     // Reinitialization must rebuild the agent core, not return early because an old panel exists.
@@ -205,7 +205,7 @@ jQuery(async () => {
     }
 
     const panel=await buildDashboard({
-        storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,presence:presenceInstance,reminders:reminderInstance,autonomousAgent:autonomousAgentInstance,onOpenOwnChat:()=>actionToolInstance?.openOwnChat(),
+        storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,presence:presenceInstance,reminders:reminderInstance,autonomousAgent:autonomousAgentInstance,onOpenOwnChat:()=>actionToolInstance?.openOwnChat(),scheduler:schedulerInstance,
         onScanChat:async()=>{
             const scan=scanCurrentChat(SillyTavern.getContext());
             await archiveDb.put({
