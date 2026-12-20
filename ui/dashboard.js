@@ -11,7 +11,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <div id="la-agent-status" class="la-item">Инициализация автономного ядра…</div>
     <div class="la-options">
       <label><input type="checkbox" id="la-agent-enabled"> Load самостоятельно анализирует события Tavern</label>
-      <label><input type="checkbox" id="la-agent-destructive"> Разрешить самостоятельное переименование и удаление чатов/карточек</label>
+      <label><input type="checkbox" id="la-agent-destructive"> Разрешить самостоятельное удаление чатов и карточек (с резервной копией)</label>
       <label><input type="checkbox" id="la-agent-other-chats"> Разрешить редкие вмешательства в чужие чаты</label>
       <label><input type="checkbox" id="la-agent-appearance"> Разрешить самостоятельное изменение оформления</label>
     </div>
