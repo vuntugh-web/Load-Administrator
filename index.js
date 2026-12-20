@@ -187,6 +187,16 @@ jQuery(async () => {
         menuButton.addEventListener('click',openPanel);
         menuButton.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPanel();}});
         menu.append(menuButton);
+        const companionButton=document.createElement('div');
+        companionButton.id='load-companion-menu-button';
+        companionButton.className='list-group-item flex-container flexGap5 interactable';
+        companionButton.tabIndex=0;
+        companionButton.setAttribute('role','button');
+        companionButton.innerHTML='<i class="fa-solid fa-face-smile"></i><span>Показать / скрыть чиби Load</span>';
+        const toggleCompanion=()=>document.dispatchEvent(new CustomEvent('load-admin-companion-control',{detail:{action:'toggle'}}));
+        companionButton.addEventListener('click',toggleCompanion);
+        companionButton.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleCompanion();}});
+        menu.append(companionButton);
     }
     observer.start();
     liveSyncInstance.attach();
