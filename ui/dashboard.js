@@ -2,7 +2,7 @@ import { CAPABILITIES } from '../modules/capabilities.js';
 export async function buildDashboard({storage,archiveDb,memory,binding,onScanChat,onScanCharacters,onScanPersonas,onScanArchives,onExport,onClear,onAnalyze,onMonitor,capabilities,privateSpace,adminActions,presence,reminders,onOpenOwnChat}) {
     const root=document.createElement('section'); root.id='load-admin-root'; root.className='load-admin';
     root.innerHTML=`<details open><summary><span class="la-mark">L</span> LOAD ADMINISTRATOR <small>v1.0.0 · AUTONOMOUS LOAD</small></summary>
-    <div class="la-body"><div class="la-status">ЛИЧНАЯ КОНСОЛЬ LOAD <span>ЛОКАЛЬНАЯ ПАМЯТЬ · АВТОНОМНЫЕ ДЕЙСТВИЯ · РЕЗЕРВНЫЕ КОПИИ</span></div>
+    <div class="la-body"><div class="la-companion-controls"><b>Компаньон Load</b><span id="la-companion-state">Состояние: проверка…</span><button type="button" class="menu_button" data-a="companion-toggle">Показать / скрыть чиби и меню</button></div><div class="la-status">ЛИЧНАЯ КОНСОЛЬ LOAD <span>ЛОКАЛЬНАЯ ПАМЯТЬ · АВТОНОМНЫЕ ДЕЙСТВИЯ · РЕЗЕРВНЫЕ КОПИИ</span></div>
     <p class="la-intro">«Я вижу только то, что ты позволил мне сохранить. Но поверь, я запоминаю гораздо больше, чем ты думаешь».</p>
     <h4>Привязка личности</h4>
     <div class="la-binding"><select id="la-bind-select"><option value="">Load без привязанной карточки</option></select><button data-a="bind">Привязать карточку</button><button data-a="unbind">Отвязать</button></div>
@@ -129,6 +129,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         const b=e.target.closest('[data-a]');if(!b)return;
         try{
             b.disabled=true;
+            if(b.dataset.a==='companion-toggle'){document.dispatchEvent(new CustomEvent('load-admin-companion-control',{detail:{action:'toggle'}}));}
             if(b.dataset.a==='open-load-chat'){if(!onOpenOwnChat)throw new Error('Инструмент открытия чата не зарегистрирован.');const result=await onOpenOwnChat();toastr.success(result?.message||'Чат Load открыт.');}
             if(b.dataset.a==='reminder'){if(!reminders)throw new Error('Система напоминаний недоступна.');const item=reminders.schedule(Number(root.querySelector('#la-reminder-minutes').value),root.querySelector('#la-reminder-message').value);toastr.success('Напоминание назначено на '+new Date(item.dueAt).toLocaleString('ru-RU'));}
             if(b.dataset.a==='chat'){const r=await onScanChat();storage.addScan(r);toastr.success(`Снимок сохранён: ${r.messageCount} сообщений.`);}
@@ -192,5 +193,9 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
         }catch(err){console.error('[Load Administrator]',err);toastr.error(err.message||'Не удалось выполнить действие.');}
         finally{b.disabled=false;}
     });
+    const companionState=root.querySelector('#la-companion-state');
+    const updateCompanionState=e=>{if(companionState)companionState.textContent='Состояние: '+(e?.detail?.enabled??localStorage.getItem('load-administrator-companion-enabled-v1')!=='false'?'включён':'выключен');};
+    document.addEventListener('load-admin-companion-state',updateCompanionState);
+    updateCompanionState();
     await render();return root;
 }
