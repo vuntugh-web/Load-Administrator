@@ -12,7 +12,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     <div class="la-options"><label><input type="checkbox" id="la-auto-inject"> Автоматически добавлять память Load в запросы к привязанной карточке</label><label><input type="checkbox" id="la-auto-sync"> Автоматически сохранять новые сообщения в локальный архив</label></div>
     <button class="menu_button" data-a="analyze">Load, проанализируй мои архивы</button>
 
-    <h4>Чужие чаты и архивы</h4><div class="la-admin-form"><label>Последних чатов на каждого персонажа <input id="la-chat-limit" type="number" min="1" max="30" value="5"></label><small>Load индексирует только выбранное число самых новых чатов каждой карточки, включая переписки с другими ботами.</small></div>\n    <h4>Способности и полномочия Load</h4>
+    <h4>Чужие чаты и архивы</h4><div class="la-admin-form"><label>Всего последних чатов по всей Tavern <input id="la-chat-limit" type="number" min="1" max="30" value="10"></label><small>Load индексирует только выбранное число самых новых чатов суммарно по всем карточкам, включая переписки с другими ботами.</small></div>\n    <h4>Способности и полномочия Load</h4>
     <p class="la-help">Каждую способность можно отключить отдельно. Удалённые сообщения сохраняются в резервной копии и могут быть восстановлены.</p>
     <div id="la-capabilities" class="la-capabilities"></div>
     <h4>Оформление Tavern</h4>
@@ -72,7 +72,7 @@ export async function buildDashboard({storage,archiveDb,memory,binding,onScanCha
     };
     const render=async()=>{
         const d=storage.get(); const archiveCount=await archiveDb.count().catch(()=>0);
-        root.querySelector('#la-chat-limit').value=String(Math.max(1,Math.min(30,Number(localStorage.getItem('load-administrator-chat-limit'))||5)));
+        root.querySelector('#la-chat-limit').value=String(Math.max(1,Math.min(30,Number(localStorage.getItem('load-administrator-chat-limit'))||10)));
         if(presence){const p=presence.snapshot();const away=p.previousAbsenceMs===null?'ещё нет истории':formatPresence(p.previousAbsenceMs);root.querySelector('#la-presence').innerHTML='<b>Локальное время:</b> '+esc(p.localDateTime)+' ('+esc(p.timezone)+')<br><b>Последний перерыв:</b> '+esc(away)+'<br><b>Текущая сессия:</b> '+esc(formatPresence(p.sessionDurationMs))+'<br><small>Учитывается время устройства и активность вкладки Tavern. Работа других приложений не отслеживается.</small>';}
         root.querySelector('#la-auto-inject').checked=binding.getPreferences().autoInject;
         root.querySelector('#la-auto-sync').checked=binding.getPreferences().autoSync;
