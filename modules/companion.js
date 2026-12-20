@@ -10,7 +10,8 @@ export function mountLoadCompanion({storage,world,onOpenChat}){
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const tabs=[['home','Главная'],['letters','Письма'],['diary','Дневник'],['secrets','Секреты'],['calendar','Календарь'],['relations','Отношения'],['gallery','Стикеры'],['appearance','Внешность'],['lore','История']];
  let active='home';
- const spriteUrl=new URL('../assets/load-stickers.svg',import.meta.url).href;\n const sticker=(name,cls='')=>'<span class="lac-sticker '+cls+'" data-sticker="'+esc(name)+'" role="img" aria-label="'+esc(name)+'"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="'+spriteUrl+'#'+esc(name)+'"></use></svg></span>';
+ const spriteUrl=new URL('../assets/load-stickers.svg',import.meta.url).href;
+ const sticker=(name,cls='')=>'<span class="lac-sticker '+cls+'" data-sticker="'+esc(name)+'" role="img" aria-label="'+esc(name)+'"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="'+spriteUrl+'#'+esc(name)+'"></use></svg></span>';
  function setImage(){const d=world.get(),mood=d.mood||'calm',name=d.appearance?.customSticker?d.appearance.sticker:(MOOD_STICKER[mood]||d.appearance?.sticker||'soft-smile');launcher.dataset.mood=mood;document.documentElement.style.setProperty('--load-accent',d.appearance?.accent||'#9876c9');launcher.innerHTML=sticker(name,'lac-face')+'<i class="lac-dot"></i>';launcher.title='Load · '+mood+' · нажми, чтобы открыть';}
  function row(title,text,date,extra=''){return '<article class="lac-entry"><small>'+esc(date?new Date(date).toLocaleString('ru-RU'):'')+'</small><b>'+esc(title)+'</b><p>'+esc(text)+'</p>'+extra+'</article>';}
  function render(){
@@ -41,10 +42,12 @@ export function mountLoadCompanion({storage,world,onOpenChat}){
   const reveal=e.target.closest('[data-reveal]');if(reveal){const item=world.get().secrets.find(x=>x.id===reveal.dataset.reveal);if(item){const data=world.get();item.revealed=!item.revealed;localStorage.setItem('load-administrator-world-v1',JSON.stringify(data));render();}return;}
   if(e.target.closest('[data-read-all]')){world.get().letters.forEach(x=>world.markLetterRead(x.id));render();return;}
   const solve=e.target.closest('[data-solve]');if(solve){const id=solve.dataset.solve,answer=panel.querySelector('[data-answer="'+id+'"]')?.value;const ok=world.choosePuzzle(id,answer);if(globalThis.toastr)(ok?toastr.success:toastr.info)(ok?'Верно. Load узнает, что ты разгадала загадку.':'Пока неверно.');render();return;}
-  if(e.target.closest('[data-auto-sticker]')){world.setAppearance({customSticker:false});setImage();render();return;}\n  if(e.target.closest('[data-save-appearance]')){const accent=panel.querySelector('#lac-accent').value;world.setAppearance({accent});document.documentElement.style.setProperty('--load-accent',accent);render();}
+  if(e.target.closest('[data-auto-sticker]')){world.setAppearance({customSticker:false});setImage();render();return;}
+  if(e.target.closest('[data-save-appearance]')){const accent=panel.querySelector('#lac-accent').value;world.setAppearance({accent});document.documentElement.style.setProperty('--load-accent',accent);render();}
  });
  restore();setImage();render();
- const boundChat=ctx=>{try{const bound=JSON.parse(localStorage.getItem('load-administrator-binding-v1')||'null'),ch=ctx?.characters?.[ctx?.characterId];return Boolean(bound?.avatar&&ch?.avatar===bound.avatar);}catch{return false;}};\n const updateMood=()=>{const context=globalThis.SillyTavern?.getContext?.();if(!boundChat(context))return;const chat=context?.chat||[],last=[...chat].reverse().find(m=>m&&!m.is_user&&!m.is_system);if(last){const mood=world.inferMood(last.mes);if(mood&&world.get().mood!==mood){world.setMood(mood,'Тон последнего сообщения в чате Load');setImage();}}};\n const observer=new MutationObserver(updateMood);
+ const boundChat=ctx=>{try{const bound=JSON.parse(localStorage.getItem('load-administrator-binding-v1')||'null'),ch=ctx?.characters?.[ctx?.characterId];return Boolean(bound?.avatar&&ch?.avatar===bound.avatar);}catch{return false;}};
+ const updateMood=()=>{const context=globalThis.SillyTavern?.getContext?.();if(!boundChat(context))return;const chat=context?.chat||[],last=[...chat].reverse().find(m=>m&&!m.is_user&&!m.is_system);if(last){const mood=world.inferMood(last.mes);if(mood&&world.get().mood!==mood){world.setMood(mood,'Тон последнего сообщения в чате Load');setImage();}}};\n const observer=new MutationObserver(updateMood);
  const chatRoot=document.querySelector('#chat');if(chatRoot)observer.observe(chatRoot,{childList:true,subtree:true});
  const timer=setInterval(()=>{updateMood();world.maybeInitiate?.();if(!panel.hidden)render();},45000);
  return()=>{observer.disconnect();clearInterval(timer);launcher.remove();panel.remove();};
