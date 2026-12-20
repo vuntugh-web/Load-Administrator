@@ -237,6 +237,7 @@ export function createTavernControl({context,storage,archiveDb,adminActions,worl
             case 'delete_character_card':
                 requireCapability('cards');
                 if(String(params.avatar||'')===String(binding?.get?.()?.avatar||''))throw new Error('Load не может удалить собственную привязанную карточку.');
+                if((live().groups||[]).some(g=>(g.members||[]).includes(String(params.avatar||''))))throw new Error('Эта карточка участвует в группах. Сначала удали её из групп или измени их состав.');
                 if(!cfg.allowDestructiveActions)throw new Error('Удаление карточек требует включения разрушительных автономных действий.');
                 return adminActions.executeDirect('deleteCard',{avatar_url:params.avatar,deleteChats:false});
             case 'set_setting':
