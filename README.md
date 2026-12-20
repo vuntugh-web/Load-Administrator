@@ -1,6 +1,6 @@
 # Load Administrator — Autonomous Personality System
 
-**Version 4.0.0-alpha.2 · Expanded systems preview**
+**Version 4.0.0-alpha.3 · Expanded systems preview**
 
 Load Administrator is a local-first SillyTavern extension for a bound Load character. It combines persistent local memory, Tavern-wide event observation, autonomous decisions and supported administrative actions. It uses the model currently selected in SillyTavern through the built-in quiet-generation path; there is no separate API key or endpoint.
 
@@ -13,6 +13,13 @@ The v4 roadmap is organized around three pillars:
 - **Autonomy:** event observation, planning, initiative scheduling and action execution with explicit policy checks.
 
 The intended personality is hybrid: usually composed, clever and ironic, with occasional possessive or jealous reactions rather than constant overt fixation. Presence is balanced; autonomy is high for permitted, reversible actions.
+
+## Expanded systems in alpha.3
+
+- Reworked the administrator dashboard into four compact tabs: Overview, Memory, Tavern and History.
+- Reduced padding, typography and control density; mobile layout now uses compact stacked controls.
+- Dashboard opens collapsed so it no longer takes over the Extensions page.
+- Added visible summaries for relationship profiles, Load's evolving traits, habits, preferences and active plans.
 
 ## Expanded systems in alpha.2\n\n- Added a relationship engine with per-character affinity, trust, jealousy, rivalry, notes and bounded emotional values.\n- Added a personality engine for evolving traits, habits and preferences with deduplication and bounded values.\n- Added a persistent scheduler for future initiatives and reminders; due tasks are recorded as local events while the Tavern page is open.\n- Added a versioned-change journal API with explicit rollback handlers; it does not apply arbitrary changes on its own.\n- Wired relationship profiles and personality state into the autonomous decision snapshot so the selected model can reason over them.\n- Added automated tests for relationship bounds, personality updates and scheduler lifecycle.\n\n## Included in Phase 1
 
