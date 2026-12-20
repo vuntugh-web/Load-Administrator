@@ -67,3 +67,15 @@
 #load-companion-panel .lac-chat{text-align:center}
 #load-companion-panel .lac-empty{opacity:.65;text-align:center;padding:18px 6px}
 @media(max-width:600px){#load-companion-launcher{right:12px;bottom:82px;width:58px;height:58px}#load-companion-panel{right:10px;bottom:150px;width:calc(100vw - 20px)}}
+
+#load-companion-launcher{background:linear-gradient(145deg,#292033,#111019);border:2px solid #a88bc2;padding:0;overflow:visible}
+#load-companion-launcher .lac-avatar{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:48px;border-radius:48% 48% 43% 43%;background:linear-gradient(145deg,#d5d0d8 0%,#85818e 55%,#4b4654 100%);border:2px solid #ded0f5;box-shadow:inset 0 -5px 0 #514b5b,0 0 8px #9b78d5;transform:rotate(-2deg)}
+#load-companion-launcher .lac-hair{position:absolute;top:-5px;left:4px;width:38px;height:19px;border-radius:80% 45% 25% 15%;background:linear-gradient(135deg,#d5d2d9,#77727f 70%);border-top:2px solid #eee8f6;transform:rotate(-8deg)}
+#load-companion-launcher .lac-eyes{position:relative;margin-top:8px;color:#33264e;font-size:13px;font-weight:900;letter-spacing:-2px;line-height:13px;text-shadow:0 0 2px #bda5ff}
+#load-companion-launcher .lac-mouth{color:#33263e;font-size:12px;font-weight:900;line-height:10px}
+#load-companion-launcher[data-mood="angry"] .lac-avatar{box-shadow:inset 0 -5px 0 #514b5b,0 0 10px #d35c75;border-color:#e8a0b3}
+#load-companion-launcher[data-mood="jealous"] .lac-avatar{box-shadow:inset 0 -5px 0 #514b5b,0 0 12px #9b65d5;border-color:#d7a7ff}
+#load-companion-launcher[data-mood="happy"] .lac-avatar{box-shadow:inset 0 -5px 0 #514b5b,0 0 12px #e7a6d1;border-color:#f3c4e5}
+#load-companion-launcher[data-mood="sad"] .lac-avatar{filter:saturate(.72);border-color:#9cb4e2}
+#load-companion-launcher[data-mood="sleepy"] .lac-avatar{transform:rotate(5deg) translateY(2px);filter:brightness(.82)}
+#load-companion-launcher[data-mood="shy"] .lac-avatar:after{content:"";position:absolute;left:4px;right:4px;bottom:10px;height:5px;background:#d98b9c55;border-radius:50%}
