@@ -57,22 +57,11 @@ globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,ty
 
 jQuery(async () => {
     const context=SillyTavern.getContext();
-    // A stale dashboard root must never prevent the always-visible companion from mounting.
-    if(document.querySelector('#load-admin-root')) {
-        try {
-            const storage=initStorage();
-            const archiveDb=createArchiveDb();
-            const capabilities=createCapabilities(storage);
-            const presence=createPresenceTracker(storage);
-            const world=createCompanionWorld(storage,archiveDb);
-            if(!document.querySelector('#load-companion-launcher')) {
-                unmountCompanion=mountLoadCompanion({storage,world,onOpenChat:()=>actionToolInstance?.openOwnChat()});
-            }
-            return;
-        } catch(error) {
-            console.error('[Load Administrator] Companion recovery failed:',error);
-        }
-    }
+    // Reinitialization must rebuild the agent core, not return early because an old panel exists.
+    document.querySelector('#load-admin-root')?.remove();
+    document.querySelector('#load-admin-menu-button')?.remove();
+    document.querySelector('#load-companion-launcher')?.remove();
+    document.querySelector('#load-companion-panel')?.remove();
     const storage=initStorage();
     const archiveDb=createArchiveDb();
     const memory=createMemoryManager(storage,archiveDb);
