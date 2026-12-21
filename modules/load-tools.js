@@ -149,20 +149,6 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
     storage.addEvent?.({type:'NATIVE_PERSONA_CREATED',timestamp:Date.now(),summary:after[avatar]});
     return {message:'Системная персона создана со стандартным аватаром Tavern.',avatar,name:after[avatar]};
    }
-   case 'updatePersona':{
-    requirePermission(capabilities,'nativePersonas');
-    const live=getLiveContext(),settings=live.powerUserSettings||{},avatar=String(args.avatar||'');
-    if(!avatar||!Object.prototype.hasOwnProperty.call(settings.personas||{},avatar))throw new Error('Персона с таким avatar ID не найдена.');
-    const fields=[];
-    if(args.name!==undefined)fields.push('name='+JSON.stringify(String(args.name)));
-    if(args.description!==undefined)fields.push('description='+JSON.stringify(String(args.description)));
-    if(args.title!==undefined)fields.push('title='+JSON.stringify(String(args.title)));
-    if(!fields.length)throw new Error('Не переданы поля для изменения персоны.');
-    await live.executeSlashCommandsWithOptions('/persona-update persona='+JSON.stringify(avatar)+' '+fields.join(' '));
-    capabilities.audit('NATIVE_PERSONA_UPDATED',{avatar,name:live.powerUserSettings?.personas?.[avatar]});
-    storage.addEvent?.({type:'NATIVE_PERSONA_UPDATED',timestamp:Date.now(),summary:live.powerUserSettings?.personas?.[avatar]||avatar});
-    return {message:'Системная персона обновлена.',avatar,name:live.powerUserSettings?.personas?.[avatar]};
-   }
    case 'switchPersona':{
     requirePermission(capabilities,'nativePersonas');
     const name=String(args.name||'').trim();
