@@ -1,3 +1,5 @@
+import { getContext } from '../../extensions.js';
+
 const KEY = 'load-private-system-v1';
 const VERSION = 1;
 const DEFAULTS = {
@@ -63,7 +65,7 @@ function addJournal(title, text) {
   addEvent('journal', 'Новая личная запись: ' + item.title); save();
   return { ok: true };
 }
-function getContext() { return globalThis.SillyTavern?.getContext?.(); }
+function getTavernContext() { return getContext(); }
 function bound(context) {
   const card = context?.characters?.find(x => x.avatar === state.boundAvatar);
   return !!card;
@@ -87,10 +89,10 @@ ${journal || '- Пока пусто.'}
 Используй память выборочно, не перечисляй её без повода. Не заявляй, что можешь работать, наблюдать или действовать, когда SillyTavern закрыт.
 </load_private_state>`;
 }
-globalThis.loadPrivateGenerateInterceptor = async function(chat) {
+globalThis.loadPrivateGenerateInterceptor = async function(chat, contextSize, abort, type) {
   try {
     if (!Array.isArray(chat) || !state.preferences.injectMemory) return;
-    const context = getContext();
+    const context = getTavernContext();
     if (!bound(context)) return;
     if (chat.some(m => m?.name === 'LOAD_PRIVATE_CONTEXT')) return;
     const marker = { name: 'LOAD_PRIVATE_CONTEXT', is_user: false, mes: promptContext() };
@@ -157,7 +159,7 @@ function mount() {
     $('#lp-journals').innerHTML = state.journal.map(x => `<article class="lp-entry"><small>${esc(x.title)} · ${new Date(x.at).toLocaleString()}</small><p>${esc(x.text)}</p><button data-delete-journal="${x.id}">Удалить</button></article>`).join('') || '<p class="lp-hint">Дневник пока пуст.</p>';
     $('#lp-autonomy').value = state.autonomy; $('#lp-intensity').value = state.intensity;
     $('#lp-inject').checked = state.preferences.injectMemory; $('#lp-proactive').checked = state.preferences.proactiveNotes;
-    const c = getContext(); const select = $('#lp-character'); const previous = select.value;
+    const c = getTavernContext(); const select = $('#lp-character'); const previous = select.value;
     select.innerHTML = '<option value="">Выбери карточку Load</option>' + (c?.characters || []).map(x => `<option value="${esc(x.avatar)}">${esc(x.name)}</option>`).join('');
     select.value = state.boundAvatar || previous;
   };
@@ -168,7 +170,7 @@ function mount() {
     const dj = e.target.closest('[data-delete-journal]'); if (dj) { state.journal = state.journal.filter(x => x.id !== dj.dataset.deleteJournal); save(); render(); }
   });
   $('#lp-bind').onclick = () => {
-    const c = getContext(); const card = c?.characters?.find(x => x.avatar === $('#lp-character').value);
+    const c = getTavernContext(); const card = c?.characters?.find(x => x.avatar === $('#lp-character').value);
     if (!card) return alert('Сначала выбери карточку.');
     state.boundAvatar = card.avatar; state.boundName = card.name; addEvent('binding', 'Связь установлена с карточкой ' + card.name); save(); render();
   };
@@ -205,7 +207,7 @@ function init() {
   addEvent('visit', away > 3600000 ? 'Возвращение после отсутствия: около ' + Math.floor(away / 3600000) + ' ч.' : 'Новый сеанс.');
   state.lastSeen = Date.now(); save();
   mount();
-  const context = getContext(); registerTools(context);
+  const context = getTavernContext(); registerTools(context);
   observer?.disconnect();
   observer = new MutationObserver(() => {
     if (!document.querySelector('#load-private-root') && document.querySelector('#extensions_settings2')) mount();
@@ -213,7 +215,7 @@ function init() {
   observer.observe(document.body, { childList: true, subtree: true });
   console.info('[Load Private System] ready');
 }
-jQuery(init);
+jQuery(async () => { try { init(); } catch (error) { console.error('[Load Private System] initialization failed', error); } });
 
 export function onDisable() {
   observer?.disconnect(); cleanup.splice(0).forEach(fn => { try { fn(); } catch {} });
