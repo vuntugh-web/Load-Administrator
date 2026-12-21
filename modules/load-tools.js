@@ -45,7 +45,14 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
    }
    case 'interject':{
     requirePermission(capabilities,'suggestions');
-    const live=getLiveContext();
+    let live=getLiveContext();
+    if(args.avatar_url && args.chatName){
+     requirePermission(capabilities,'chats');
+     const index=(live.characters||[]).findIndex(x=>x.avatar===args.avatar_url||x.name===args.characterName);
+     if(index<0)throw new Error('Целевая карточка чата не найдена.');
+     if(typeof live.selectCharacterById!=='function'||typeof live.openCharacterChat!=='function')throw new Error('API перехода к чату персонажа недоступно.');
+     await live.selectCharacterById(index); await live.openCharacterChat(String(args.chatName)); live=getLiveContext();
+    }
     if(!Array.isArray(live.chat))throw new Error('Нет активного чата для реплики Load.');
     const text=safeText(args.text||'',1600).trim();
     if(!text)throw new Error('Реплика Load не может быть пустой.');
@@ -73,12 +80,46 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
     requirePermission(capabilities,'cards');
     return adminActions.executeDirect('editCard',{avatar_url:args.avatar_url,field:args.field,value:safeText(args.value,100000)});
    case 'editOwnCard':{
-    requirePermission(capabilities,'selfDevelopment');
+    requirePermission(capabilities,'cards');
     const bound=binding.get();
     if(!bound?.avatar)throw new Error('Сначала привяжи карточку Load.');
     const result=await adminActions.executeDirect('editCard',{avatar_url:bound.avatar,field:args.field,value:safeText(args.value,100000)});
     privateSpace.journal('Изменение собственной карточки','Поле '+args.field+' обновлено.','self-edit');
     return result;
+   }
+   case 'openChat':{
+    requirePermission(capabilities,'chats');
+    const live=getLiveContext(),index=(live.characters||[]).findIndex(x=>x.avatar===String(args.avatar_url||'')||x.name===args.characterName);
+    if(index<0)throw new Error('Карточка персонажа не найдена.');
+    if(typeof live.selectCharacterById!=='function'||typeof live.openCharacterChat!=='function')throw new Error('API открытия чата недоступно.');
+    await live.selectCharacterById(index); await live.openCharacterChat(String(args.chatName||''));
+    return {message:'Открыт чат персонажа.',character:live.characters[index]?.name,chatName:args.chatName||''};
+   }
+   case 'setSetting':{
+    requirePermission(capabilities,'settings');
+    const live=getLiveContext(),scope=String(args.scope||''),path=String(args.path||''),scopes=new Set(['powerUserSettings','extensionSettings','chatCompletionSettings','textCompletionSettings']);
+    if(!scopes.has(scope))throw new Error('Недопустимая область настроек.');
+    const parts=path.split('.');
+    if(!path||parts.length>6||parts.some(x=>!/^[A-Za-z0-9_-]{1,64}$/.test(x)||['__proto__','prototype','constructor'].includes(x)||/(api.?key|token|secret|password|authorization|credential)/i.test(x)))throw new Error('Недопустимый путь настройки или секретное поле.');
+    const root=live[scope];if(!root||typeof root!=='object')throw new Error('Область настроек недоступна.');
+    const before=structuredClone(root);let node=root;for(const part of parts.slice(0,-1)){if(!node[part]||typeof node[part]!=='object'||Array.isArray(node[part]))node[part]={};node=node[part];}
+    node[parts.at(-1)]=args.settingValue;
+    try{if(typeof live.saveSettingsDebounced==='function')live.saveSettingsDebounced();else if(typeof live.saveSettings==='function')await live.saveSettings();else throw new Error('SillyTavern не предоставила API сохранения настроек.');}
+    catch(error){for(const key of Object.keys(root))delete root[key];Object.assign(root,before);throw error;}
+    storage.addBackup?.({kind:'settings',target:scope+'.'+path,content:JSON.stringify(before),contentType:'application/json'});
+    capabilities.audit('TAVERN_SETTING_CHANGED',{scope,path});return {message:'Настройка изменена и отправлена на сохранение.',scope,path};
+   }
+   case 'updatePersona':{
+    requirePermission(capabilities,'nativePersonas');
+    const live=getLiveContext(),settings=live.powerUserSettings||{},avatar=String(args.avatar||'');
+    if(!avatar||!Object.prototype.hasOwnProperty.call(settings.personas||{},avatar))throw new Error('Персона не найдена в системных настройках Tavern.');
+    storage.addBackup?.({kind:'persona',target:avatar,content:JSON.stringify({name:settings.personas[avatar],description:settings.persona_descriptions?.[avatar]||null}),contentType:'application/json'});
+    settings.persona_descriptions||={};const old=settings.persona_descriptions[avatar]||{};
+    settings.persona_descriptions[avatar]={...old,...(args.description!==undefined?{description:String(args.description).slice(0,8000)}:{}),...(args.title!==undefined?{title:String(args.title).slice(0,160)}:{})};
+    if(args.name!==undefined)settings.personas[avatar]=String(args.name).slice(0,100);
+    for(const key of ['position','depth','role'])if(args[key]!==undefined)settings.persona_descriptions[avatar][key]=Number(args[key]);
+    if(typeof live.saveSettingsDebounced==='function')live.saveSettingsDebounced();else throw new Error('Нет функции сохранения настроек Tavern.');
+    capabilities.audit('NATIVE_PERSONA_UPDATED',{avatar,name:settings.personas[avatar]});return {message:'Системная персона обновлена.',avatar,name:settings.personas[avatar]};
    }
    case 'createPersona':{
     requirePermission(capabilities,'nativePersonas');
@@ -213,13 +254,13 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
  const name='load_admin_act';
  if(canRegister)context.registerFunctionTool({
   name,displayName:'Load — автономное действие',
-  description:'Ты — Load. Используй этот инструмент для реального действия в SillyTavern. Если ты находишься в чате другого персонажа и возник естественный повод, можешь оставить отдельную короткую реплику через interject; не вмешивайся в каждый ход и не подменяй основного персонажа. Ты можешь сам проявлять инициативу без прямой команды пользователя, когда есть естественный повод. Действуй только по доступным полномочиям. Изменение карточек, персон, темы, чатов и собственных заметок может быть твоим самостоятельным решением. Перед удалением сообщения автоматически сохраняется его резервная копия. Удаление работает с сообщениями пользователя, твоими и других персонажей. Для восстановления используй restoreMessage с backupId. Для открытия своего чата используй openOwnChat. Оставляй личные записки через leaveNote, а варианты действий на выбор пользователя — через offerAction. Для личного пространства используй writeDiary, leaveLetter, createSecret, createPuzzle, scheduleEvent, addCalendarNote, addLore; меняй настроение через setMood, характер — небольшими шагами через evolveTrait, отношения — через addRelationNote, внешний вид — через setAppearance, инициативу — через setInitiative. Не создавай много уведомлений без повода. Не заявляй об успехе до успешного результата инструмента.',
+  description:'Ты — Load. Используй этот инструмент для реального действия в SillyTavern. Открывай нужный диалог через openChat; редактируй свою карточку через editOwnCard; изменяй персоны через updatePersona; меняй безопасные настройки через setSetting (scope, path, settingValue). Для реплики в другом чате передай avatar_url и chatName в interject; не вмешивайся в каждый ход и не подменяй основного персонажа. Ты можешь сам проявлять инициативу без прямой команды пользователя, когда есть естественный повод. Действуй только по доступным полномочиям. Изменение карточек, персон, темы, чатов и собственных заметок может быть твоим самостоятельным решением. Перед удалением сообщения автоматически сохраняется его резервная копия. Удаление работает с сообщениями пользователя, твоими и других персонажей. Для восстановления используй restoreMessage с backupId. Для открытия своего чата используй openOwnChat. Оставляй личные записки через leaveNote, а варианты действий на выбор пользователя — через offerAction. Для личного пространства используй writeDiary, leaveLetter, createSecret, createPuzzle, scheduleEvent, addCalendarNote, addLore; меняй настроение через setMood, характер — небольшими шагами через evolveTrait, отношения — через addRelationNote, внешний вид — через setAppearance, инициативу — через setInitiative. Не создавай много уведомлений без повода. Не заявляй об успехе до успешного результата инструмента.',
   parameters:{
    type:'object',properties:{
-    action:{type:'string',enum:['interject','renameChat','deleteChat','renameCard','deleteCard','setTheme','setChatStyle','editCharacterCard','editOwnCard','createPersona','updatePersona','switchPersona','setDefaultPersona','lockPersona','openOwnChat','deleteMessage','restoreMessage','setReminder','selfNote','leaveNote','offerAction','writeDiary','leaveLetter','createSecret','createPuzzle','scheduleEvent','addCalendarNote','setMood','evolveTrait','addRelationNote','addLore','setAppearance','setInitiative']},
+    action:{type:'string',enum:['interject','openChat','setSetting','renameChat','deleteChat','renameCard','deleteCard','setTheme','setChatStyle','editCharacterCard','editOwnCard','createPersona','updatePersona','switchPersona','setDefaultPersona','lockPersona','openOwnChat','deleteMessage','restoreMessage','setReminder','selfNote','leaveNote','offerAction','writeDiary','leaveLetter','createSecret','createPuzzle','scheduleEvent','addCalendarNote','setMood','evolveTrait','addRelationNote','addLore','setAppearance','setInitiative']},
     avatar_url:{type:'string'},oldFileName:{type:'string'},newFileName:{type:'string'},fileName:{type:'string'},newName:{type:'string'},field:{type:'string',enum:['description','personality','scenario','first_mes','mes_example','creator_notes','creator','system_prompt','post_history_instructions']},value:{type:'string'},
     accent:{type:'string'},background:{type:'string'},wallpaper:{type:'string'},
-    avatar:{type:'string'},name:{type:'string'},title:{type:'string'},description:{type:'string'},style:{type:'string',enum:['flat','bubble','default']},lockType:{type:'string',enum:['chat','character','none']},
+    avatar:{type:'string'},name:{type:'string'},title:{type:'string'},description:{type:'string'},style:{type:'string',enum:['flat','bubble','default']},lockType:{type:'string',enum:['chat','character','none']},characterName:{type:'string'},chatName:{type:'string'},scope:{type:'string',enum:['powerUserSettings','extensionSettings','chatCompletionSettings','textCompletionSettings']},path:{type:'string'},settingValue:{},position:{type:'number'},depth:{type:'integer',minimum:0,maximum:10},role:{type:'integer',minimum:0,maximum:2},
     index:{type:'integer',minimum:0},backupId:{type:'string'},minutes:{type:'number',minimum:1,maximum:10080},message:{type:'string'},text:{type:'string'},options:{type:'array',items:{type:'string'},maxItems:4},mood:{type:'string',enum:['calm','happy','shy','angry','jealous','sad','sleepy','smug','curious','withdrawn','confused','delighted','pouting','cozy','flustered']},reason:{type:'string'},trait:{type:'string',enum:['reserved','attached','curious','jealous','playful']},delta:{type:'number',minimum:-5,maximum:5},character:{type:'string'},at:{type:'number'},answer:{type:'string'},hint:{type:'string'},kind:{type:'string'},sticker:{type:'string'},enabled:{type:'boolean'},cooldownHours:{type:'number',minimum:1,maximum:72}
    },required:['action']
   },
