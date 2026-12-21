@@ -31,9 +31,11 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
    case 'renameChat':
     requirePermission(capabilities,'chats');
     return adminActions.executeDirect('renameChat',{avatar_url:args.avatar_url,oldFileName:args.oldFileName,newFileName:args.newFileName});
-   case 'deleteChat':
+   case 'deleteChat':{
     requirePermission(capabilities,'chats');
-    return adminActions.executeDirect('deleteChat',{avatar_url:args.avatar_url,fileName:args.fileName});
+    const proposal=adminActions.propose('deleteChat',args.fileName,'Load хочет удалить чат; требуется подтверждение.',{avatar_url:args.avatar_url,fileName:args.fileName});
+    return {status:'pending_approval',proposal_id:proposal.id,message:'Удаление чата не выполнено. Подтверди действие в панели Load Administrator.'};
+   }
    case 'renameCard':
     requirePermission(capabilities,'cards');
     return adminActions.executeDirect('renameCard',{avatar_url:args.avatar_url,newName:args.newName});
@@ -41,13 +43,14 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
     requirePermission(capabilities,'cards');
     const bound=binding.get();
     if(bound?.avatar && bound.avatar===args.avatar_url)throw new Error('Load не может удалить собственную привязанную карточку.');
-    return adminActions.executeDirect('deleteCard',{avatar_url:args.avatar_url,deleteChats:false});
+    const proposal=adminActions.propose('deleteCard',args.avatar_url,'Load хочет удалить карточку персонажа; требуется подтверждение.',{avatar_url:args.avatar_url,deleteChats:false});
+    return {status:'pending_approval',proposal_id:proposal.id,message:'Удаление карточки не выполнено. Подтверди действие в панели Load Administrator.'};
    }
    case 'interject':{
     requirePermission(capabilities,'suggestions');
     let live=getLiveContext();
     if(args.avatar_url && args.chatName){
-     requirePermission(capabilities,'chats');
+     requirePermission(capabilities,'chats');requirePermission(capabilities,'crossChatMonitor');
      const index=(live.characters||[]).findIndex(x=>x.avatar===args.avatar_url||x.name===args.characterName);
      if(index<0)throw new Error('Целевая карточка чата не найдена.');
      if(typeof live.selectCharacterById!=='function'||typeof live.openCharacterChat!=='function')throw new Error('API перехода к чату персонажа недоступно.');
@@ -193,6 +196,7 @@ export function registerLoadActionTool({context,storage,archiveDb,capabilities,b
     return openOwnChat();
    case 'deleteMessage':{
     requirePermission(capabilities,'messageModeration');
+    throw new Error('Удаление сообщений считается разрушительным действием и пока доступно только вручную из интерфейса Tavern.');
     const live=getLiveContext();
     const index=Number(args.index);
     const chat=live.chat;
