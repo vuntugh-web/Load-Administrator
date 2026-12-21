@@ -25,8 +25,21 @@ let cleanup = [];
 
 function read() {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-    return { ...structuredClone(DEFAULTS), ...(saved || {}), preferences: { ...DEFAULTS.preferences, ...(saved?.preferences || {}) } };
+    const current = localStorage.getItem(KEY);
+    if (current) {
+      const saved = JSON.parse(current);
+      return { ...structuredClone(DEFAULTS), ...(saved || {}), preferences: { ...DEFAULTS.preferences, ...(saved?.preferences || {}) } };
+    }
+    // One-time migration from the previous v2 storage without deleting the source.
+    const legacy = JSON.parse(localStorage.getItem('load-administrator:v2') || 'null');
+    const migrated = structuredClone(DEFAULTS);
+    if (legacy && typeof legacy === 'object') {
+      migrated.memories = (legacy.memories || []).slice(0, 120).map(x => ({ id:x.id || crypto.randomUUID(), kind:x.kind || x.type || 'наблюдение', text:String(x.text || x.content || '').slice(0,1200), at:Number(x.createdAt || x.timestamp || Date.now()) }));
+      migrated.journal = (legacy.journal || []).slice(0, 100).map(x => ({ id:x.id || crypto.randomUUID(), title:String(x.title || 'Запись Load'), text:String(x.text || x.content || '').slice(0,3000), at:Number(x.createdAt || x.timestamp || Date.now()) }));
+      migrated.events = (legacy.events || []).slice(0, 80).map(x => ({ id:x.id || crypto.randomUUID(), type:x.type || 'legacy', text:String(x.summary || x.text || x.type || 'Событие').slice(0,500), at:Number(x.timestamp || x.createdAt || Date.now()) }));
+      migrated.mood = String(legacy.state?.mood || legacy.mood || migrated.mood);
+    }
+    return migrated;
   } catch { return structuredClone(DEFAULTS); }
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
