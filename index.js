@@ -245,7 +245,7 @@ jQuery(async () => {
     }
     observerInstance.start();
     liveSyncInstance.attach();
-    console.info('[Load Administrator] v4 alpha core, autonomous supervisor, Tavern-wide event observer and companion online.');
+    console.info('[Load Administrator] v6 core, autonomous supervisor, Tavern-wide event observer and companion online.');
 });
 
 export function onDisable() {
