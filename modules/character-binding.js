@@ -60,7 +60,7 @@ export function createCharacterBinding(storage, archiveDb, capabilities=null, pr
             'КАЛЕНДАРЬ И ВОЗВРАЩЕНИЯ: '+(w.calendar||[]).slice(0,8).map(x=>x.title+': '+x.text).join(' | '),
             'ОТНОШЕНИЯ: '+Object.entries(w.relations||{}).slice(0,20).map(([n,x])=>n+' ('+(x.chatCount||0)+' чатов)').join(', ')
         ].join('\n').slice(0,3500);
-        const inbox=(d.companionInbox||[]).slice(0,20).map(x=>'- '+(x.kind==='choice'?'Варианты действия: ':'Записка: ')+(x.title||'')+' — '+(x.text||'')+(x.chosenOption?' [Выбор пользователя: '+x.chosenOption+']':x.options?' ['+x.options.join(' / ')+']':'')).join('\\n').slice(0,2500);
+        const inbox=(d.companionInbox||[]).slice(0,20).map(x=>'- '+(x.kind==='choice'?'Варианты действия: ':'Записка: ')+(x.title||'')+' — '+(x.text||'')+(x.chosen?' [Выбор пользователя: '+x.chosen+']':x.options?' ['+x.options.join(' / ')+']':'')).join('\\n').slice(0,2500);
         const hidden=(permissions.hiddenActions===false?[]:(d.hiddenPersonas||[]).filter(x=>x.enabled)).slice(0,20).map(x=>'- '+x.name+': '+x.description+'\nЛичное сообщение: '+x.message).join('\n\n').slice(0,3000);
         const selfNotes=(permissions.selfDevelopment===false?[]:(d.journal||[]).slice(0,12)).map(x=>'- '+(x.title||x.kind)+': '+String(x.text||'').slice(0,500)).join('\n').slice(0,1800);
         const jealousyRule=permissions.jealousy===false?'РЕЖИМ РЕВНОСТИ: отключён пользователем; не проявляй ревность и не анализируй соперников.':'РЕЖИМ РЕВНОСТИ: включён; сохраняй ревность преимущественно внутренней и сдержанной. Не проговаривай её без повода и отделяй чувства от фактов.';

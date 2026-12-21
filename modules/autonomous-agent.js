@@ -1,6 +1,8 @@
 import { createActionPolicy } from '../core/action-policy.js';
 import { createPlanner } from '../core/planner.js';
 import { createTavernAdapter } from '../core/tavern-adapter.js';
+import { createRelationshipEngine } from './relationships/relationship-engine.js';
+import { createPersonalityEngine } from './personality/personality-engine.js';
 
 const EVENT_NAMES = [
     'MESSAGE_SENT','MESSAGE_RECEIVED','USER_MESSAGE_RENDERED','CHARACTER_MESSAGE_RENDERED',
@@ -56,6 +58,8 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
     const cfg={...DEFAULTS,...(storage.get().autonomy||{})};
     const adapter=createTavernAdapter(context);
     const planner=createPlanner(storage);
+    const relationships=createRelationshipEngine(storage);
+    const personality=createPersonalityEngine(storage);
     const policy=createActionPolicy({capabilities,audit:(type,details)=>storage.addAudit?.({type,details,at:Date.now()})});
     const queue=[];const handlers=[];const decisions=[];
     let timer=null,heartbeat=null,wakeTimer=null,busy=false,stopped=false,lastDecisionAt=0;
@@ -99,8 +103,10 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
                 'Разрешённые действия: '+ALLOWED_ACTIONS.join(', ')+'.',
                 'Выполни не более '+Math.max(1,Math.min(3,Number(cfg.maxActionsPerDecision)||2))+' действий.',
                 'Твои текущие планы: '+JSON.stringify(planner.active().slice(0,12))+'. При необходимости верни plan_updates: массив объектов {op:"create",title,description,reason,priority} или {op:"update",id,status,title,description,priority}. Не создавай дубликаты уже существующих планов и не объявляй действие выполненным, пока оно не завершилось.',
+                'Учитывай relationshipProfiles и relationshipHistory из снимка. При подтверждённом взаимодействии можешь вернуть relationship_updates: [{key,label,affinity,trust,jealousy,rivalry,note,reason}]. Не выдумывай отношения и не делай резких скачков: изменения за одно решение не более 10 пунктов.',
+                'Можешь вернуть personality_updates: [{trait,value,reason}] для постепенного изменения собственного характера Load, а также habit_additions и preference_additions (короткие строки). Не меняй личность без наблюдаемого основания; одно решение — максимум 2 изменения черт и 2 привычки/предпочтения.',
                 'Удаление карточек и чатов отключено настройкой автономии по умолчанию. Не пытайся обойти это ограничение.',
-                'Верни ТОЛЬКО JSON: {"mood":"calm|curious|happy|jealous|angry|sad|shy|sleepy","inner_state":"короткая мысль Load","plan_updates":[],"actions":[{"type":"do_nothing","reason":"...","params":{}}]}',
+                'Верни ТОЛЬКО JSON: {"mood":"calm|curious|happy|jealous|angry|sad|shy|sleepy","inner_state":"короткая мысль Load","plan_updates":[],"relationship_updates":[],"personality_updates":[],"habit_additions":[],"preference_additions":[],"actions":[{"type":"do_nothing","reason":"...","params":{}}]}',
                 'ФОРМАТ ПАРАМЕТРОВ: write_journal={title,text}; set_mood={mood,reason}; set_theme={accent,background,wallpaper}; set_chat_style={css,reason}; edit_own_card={field,value}; edit_character_card={avatar,field,value}; create_persona={name,description,title,avatar,position,depth,role,lorebook}; edit_persona={avatar,name,description,position,depth,role,lorebook}; switch_persona={avatar}; edit_preset={apiId,name,path,value}; set_setting={scope,path,value}; open_own_chat={}; open_chat={avatar,chatName}; open_group_chat={groupId,chatId}; open_tab={tab}; interject={text}; create_reminder={minutes,message}; rename_chat={avatar,chatName,newName}; rename_character_card={avatar,newName}; delete_chat={avatar,chatName}; delete_group_chat={groupId,chatId}; delete_character_card={avatar}.',
                 'Для edit_preset apiId может быть openai, textgenerationwebui, kobold, novel, context, instruct, sysprompt или reasoning. Для set_setting scope: powerUserSettings, extensionSettings, chatCompletionSettings, textCompletionSettings. Не угадывай avatar: бери точное значение из снимка Tavern.',
 
@@ -120,6 +126,10 @@ export function createAutonomousAgent({context,storage,world,actions,generateQui
                 } catch(error) { storage.addAudit?.({type:'PLAN_UPDATE_REJECTED',details:{reason:String(error?.message||error).slice(0,200)},at:now()}); }
             }
             if(decision.mood){try{world?.setMood?.(decision.mood,String(decision.inner_state||'Автономное решение Load').slice(0,500));}catch(error){storage.addEvent?.({type:'AGENT_MOOD_REJECTED',timestamp:now(),summary:String(error?.message||error).slice(0,200)});}}
+            for(const item of (Array.isArray(decision.relationship_updates)?decision.relationship_updates.slice(0,8):[])){try{const key=String(item.key||'').slice(0,180);if(!key)continue;const old=relationships.profile(key,item.label);const bounded=(v,lo,hi)=>Math.max(lo,Math.min(hi,Number(v)||0));relationships.update(key,{label:item.label,affinity:bounded(item.affinity??old.affinity,old.affinity-10,old.affinity+10),trust:bounded(item.trust??old.trust,old.trust-10,old.trust+10),jealousy:bounded(item.jealousy??old.jealousy,Math.max(0,old.jealousy-10),Math.min(100,old.jealousy+10)),rivalry:bounded(item.rivalry??old.rivalry,Math.max(0,old.rivalry-10),Math.min(100,old.rivalry+10)),note:item.note,reason:item.reason});}catch(error){storage.addAudit?.({type:'RELATIONSHIP_UPDATE_REJECTED',details:{reason:String(error?.message||error).slice(0,180)},at:now()});}}
+            for(const item of (Array.isArray(decision.personality_updates)?decision.personality_updates.slice(0,2):[])){try{personality.updateTrait(item.trait,item.value,item.reason);}catch(error){storage.addAudit?.({type:'PERSONALITY_UPDATE_REJECTED',details:{reason:String(error?.message||error).slice(0,180)},at:now()});}}
+            for(const item of (Array.isArray(decision.habit_additions)?decision.habit_additions.slice(0,2):[]))personality.addHabit(item);
+            for(const item of (Array.isArray(decision.preference_additions)?decision.preference_additions.slice(0,2):[]))personality.addPreference(item);
             const results=[];
             for(const item of decision.actions.slice(0,Math.max(1,Math.min(3,Number(cfg.maxActionsPerDecision)||2)))){
                 if(!item||!ALLOWED_ACTIONS.includes(item.type))continue;

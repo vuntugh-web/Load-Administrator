@@ -19,6 +19,9 @@ import { createCompanionWorld } from './modules/companion-world.js';
 import { createAutonomousAgent } from './modules/autonomous-agent.js';
 import { createTavernControl } from './modules/tavern-control.js';
 import { createArchiveWatcher } from './modules/archive-watcher.js';
+import { createRelationshipEngine } from './modules/relationships/relationship-engine.js';
+import { createPersonalityEngine } from './modules/personality/personality-engine.js';
+import { createScheduler } from './modules/autonomy/scheduler.js';
 import { generateQuietPrompt, getUserAvatars, setUserAvatar } from '../../../../script.js';
 
 let liveSyncInstance=null;
@@ -31,6 +34,7 @@ let unmountCompanion=null;
 let autonomousAgentInstance=null;
 let archiveWatcherInstance=null;
 let observerInstance=null;
+let schedulerInstance=null;
 try { localStorage.removeItem('load-administrator-api-v1'); } catch {}
 globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,type) {
     try {
@@ -58,7 +62,7 @@ globalThis.loadAdminGenerateInterceptor=async function(chat,contextSize,abort,ty
 
 jQuery(async () => {
     const context=SillyTavern.getContext();
-    liveSyncInstance?.detach();autonomousAgentInstance?.stop();archiveWatcherInstance?.stop();observerInstance?.stop();
+    liveSyncInstance?.detach();autonomousAgentInstance?.stop();archiveWatcherInstance?.stop();observerInstance?.stop();schedulerInstance?.stop();
     reminderInstance?.destroy();presenceInstance?.destroy();unregisterLoadTool?.();unregisterActionTool?.();unmountCompanion?.();
     liveSyncInstance=null;autonomousAgentInstance=null;archiveWatcherInstance=null;observerInstance=null;reminderInstance=null;presenceInstance=null;actionToolInstance=null;unregisterLoadTool=null;unregisterActionTool=null;unmountCompanion=null;
     // Reinitialization must rebuild the agent core, not return early because an old panel exists.
@@ -70,6 +74,10 @@ jQuery(async () => {
     const archiveDb=createArchiveDb();
     const memory=createMemoryManager(storage,archiveDb);
     const capabilities=createCapabilities(storage);
+    const relationships=createRelationshipEngine(storage);
+    const personality=createPersonalityEngine(storage);
+    schedulerInstance=createScheduler(storage,{onDue:item=>storage.addEvent?.({type:'SCHEDULED_TASK_DUE',timestamp:Date.now(),summary:String(item.title||'Инициатива Load').slice(0,240)})});
+    schedulerInstance.start();
     presenceInstance=createPresenceTracker(storage);
     const world=createCompanionWorld(storage,archiveDb);
     if(!globalThis.loadAdminCompanionBridgeInstalled){
@@ -132,6 +140,10 @@ jQuery(async () => {
             snapshot.loadMemory=(storage.get().memories||[]).slice(0,40);
             snapshot.loadJournal=(storage.get().journal||[]).slice(0,20);
             snapshot.loadMood=world.get?.()||{};
+            snapshot.relationshipProfiles=relationships.list().slice(0,80);
+            snapshot.relationshipHistory=relationships.history().slice(0,80);
+            snapshot.personality=personality.snapshot();
+            snapshot.scheduledTasks=schedulerInstance.list().filter(x=>x.status==='pending').slice(0,80);
             return snapshot;
         },
         onStatus:state=>document.dispatchEvent(new CustomEvent('load-agent-status',{detail:state}))
@@ -193,7 +205,7 @@ jQuery(async () => {
     }
 
     const panel=await buildDashboard({
-        storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,presence:presenceInstance,reminders:reminderInstance,autonomousAgent:autonomousAgentInstance,onOpenOwnChat:()=>actionToolInstance?.openOwnChat(),
+        storage,archiveDb,memory,binding,capabilities,privateSpace,adminActions,presence:presenceInstance,reminders:reminderInstance,autonomousAgent:autonomousAgentInstance,onOpenOwnChat:()=>actionToolInstance?.openOwnChat(),scheduler:schedulerInstance,
         onScanChat:async()=>{
             const scan=scanCurrentChat(SillyTavern.getContext());
             await archiveDb.put({
@@ -208,7 +220,7 @@ jQuery(async () => {
         onScanPersonas:()=>scanPersonas(SillyTavern.getContext()),
         onScanArchives:async(progress,limit)=>{const result=await scanAllArchives(SillyTavern.getContext(),archiveDb,progress,limit);await world.syncRelations();let note=null;if(result.indexedChats>0&&capabilities.allows('readLogs')&&capabilities.allows('longMemory')){try{note=await analyzeLocalArchive(SillyTavern.getContext(),binding,storage);}catch(error){console.warn('[Load Administrator] Local note generation failed:',error);}}return {...result,loadNote:note};},
         onExport:async()=>storage.exportData(await archiveDb.all()),
-        onClear:async()=>{storage.clear();await archiveDb.clear();reminderInstance?.clear();},
+        onClear:async()=>{storage.clear();await archiveDb.clear();reminderInstance?.clear();world.reset();presenceInstance?.resetHistory();},
         onAnalyze:async()=>{if(!capabilities.allows('relationshipAnalysis'))throw new Error('Анализ отношений отключён.');if(!capabilities.allows('readLogs'))throw new Error('Чтение логов отключено.');return analyzeLocalArchive(SillyTavern.getContext(),binding,storage);},
         onMonitor:async()=>inspectTavern(SillyTavern.getContext())
     });
@@ -255,4 +267,6 @@ export function onDisable() {
     unmountCompanion=null;
     presenceInstance?.destroy();
     presenceInstance=null;
+    schedulerInstance?.stop();
+    schedulerInstance=null;
 }

@@ -14,6 +14,7 @@ export function createCompanionWorld(storage,archiveDb){
  function inferMood(text){const t=String(text||'').toLowerCase();const rules=[['jealous',/ревную|ревность|jealous|possessive|не отдам/],['angry',/злюсь|раздраж|сердит|angry|furious/],['withdrawn',/замолчу|не хочу говорить|отстран|withdrawn/],['sad',/груст|печал|одинок|sad|hurt/],['shy',/смущ|покрасн|неловко|blush|fluster/],['happy',/рад тебя|счастлив|улыб|обнима|люблю|missed you|happy/],['sleepy',/спать|устал|сонн|sleepy|tired/],['smug',/самодовол|доволен собой|smirk|amused/],['curious',/интересно|любопыт|почему|curious/],['confused',/не понимаю|растерян|confused/]];for(const [m,re] of rules)if(re.test(t))return m;return null;}
  return {
   get:read,setMood,evolve,addRelation,syncRelations,markVisit,inferMood,
+  reset(){const fresh=defaults();write(fresh);return fresh;},
   diary:(title,text)=>add('diary',{title:String(title||'Запись Load').slice(0,120),text:String(text||'').slice(0,5000)}),
   letter:(title,text)=>add('letters',{title:String(title||'Письмо').slice(0,120),text:String(text||'').slice(0,5000),read:false}),
   secret:(title,text)=>add('secrets',{title:String(title||'Секрет').slice(0,120),text:String(text||'').slice(0,3000),revealed:false}),
