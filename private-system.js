@@ -192,6 +192,57 @@ function registerTools(context) {
     { name: 'load_private_journal', displayName: 'Load — личный дневник', description: 'Добавь личную запись в дневник Load.', parameters: { type:'object', properties:{ title:{type:'string'}, text:{type:'string'} }, required:['text'] }, action: args => JSON.stringify(addJournal(args.title,args.text)) },
     { name: 'load_private_mood', displayName: 'Load — изменить настроение', description: 'Обнови собственное настроение Load, если оно действительно изменилось.', parameters: { type:'object', properties:{ mood:{type:'string'}, reason:{type:'string'} }, required:['mood'] }, action: args => { state.mood = String(args.mood).slice(0,80); addEvent('mood', 'Настроение: '+state.mood); save(); root?.querySelector('#lp-mood') && (root.querySelector('#lp-mood').textContent=state.mood); return JSON.stringify({ok:true,mood:state.mood}); } },
   ];
+  tools.push(
+    {
+      name: 'load_private_open_chat',
+      displayName: 'Load — открыть своё пространство',
+      description: 'Открой чат привязанной карточки Load. Используй, когда хочешь продолжить личный разговор или оставить пользователю сообщение. Не переключайся без причины.',
+      parameters: { type:'object', properties:{ chatName:{type:'string',description:'Необязательное точное имя чата.'} } },
+      action: async args => {
+        const live = getTavernContext();
+        const card = live?.characters?.find(x => x.avatar === state.boundAvatar);
+        if (!card) throw new Error('Привязанная карточка Load не найдена.');
+        const index = live.characters.indexOf(card);
+        if (typeof live.selectCharacterById !== 'function' || typeof live.openCharacterChat !== 'function') {
+          throw new Error('В этой версии SillyTavern недоступен API открытия чата.');
+        }
+        await live.selectCharacterById(index);
+        await live.openCharacterChat(String(args.chatName || card.chat || ''));
+        addEvent('open-chat', 'Load открыл собственный чат.');
+        return JSON.stringify({ok:true,message:'Чат Load открыт.'});
+      }
+    },
+    {
+      name: 'load_private_edit_card',
+      displayName: 'Load — изменить собственную карточку',
+      description: 'Измени одно из разрешённых текстовых полей только собственной привязанной карточки Load. Перед изменением сохрани локальную резервную копию текущего значения. Не меняй поля без содержательной причины.',
+      parameters: { type:'object', properties:{ field:{type:'string',enum:['description','personality','scenario','first_mes','mes_example','creator_notes','post_history_instructions']}, value:{type:'string',description:'Новое полное содержимое поля.'}, reason:{type:'string',description:'Краткая причина изменения.'} }, required:['field','value','reason'] },
+      action: async args => {
+        const live = getTavernContext();
+        const avatar = state.boundAvatar;
+        const card = live?.characters?.find(x => x.avatar === avatar);
+        if (!card) throw new Error('Привязанная карточка Load не найдена.');
+        if (typeof args.value !== 'string' || args.value.length > 50000) throw new Error('Текст поля должен быть не длиннее 50 000 символов.');
+        const allowed = ['description','personality','scenario','first_mes','mes_example','creator_notes','post_history_instructions'];
+        if (!allowed.includes(args.field)) throw new Error('Это поле нельзя менять.');
+        const headers = live.getRequestHeaders?.() || {'Content-Type':'application/json'};
+        const response = await fetch('/api/characters/get', {method:'POST',headers,body:JSON.stringify({avatar_url:avatar}),cache:'no-cache'});
+        if (!response.ok) throw new Error('Не удалось прочитать карточку Load ('+response.status+').');
+        const data = await response.json();
+        const current = data?.[args.field] ?? data?.data?.[args.field] ?? '';
+        state.cardBackups = (state.cardBackups || []).slice(0,9);
+        state.cardBackups.unshift({field:args.field,value:String(current),reason:String(args.reason).slice(0,500),at:Date.now()});
+        state.cardBackups = state.cardBackups.slice(0,10);
+        save();
+        const name = String(data?.name || data?.data?.name || card.name || '');
+        const write = await fetch('/api/characters/edit-attribute', {method:'POST',headers,body:JSON.stringify({avatar_url:avatar,ch_name:name,field:args.field,value:args.value}),cache:'no-cache'});
+        if (!write.ok) throw new Error('SillyTavern не сохранила поле карточки ('+write.status+'). Резервная копия старого значения оставлена в локальных данных.');
+        await live.getCharacters?.();
+        addEvent('card-edit', 'Load изменил поле собственной карточки: '+args.field+'. Причина: '+String(args.reason).slice(0,120));
+        return JSON.stringify({ok:true,field:args.field,backupSaved:true,message:'Поле собственной карточки Load обновлено; предыдущее значение сохранено локально.'});
+      }
+    }
+  );
   const registered = [];
   for (const tool of tools) {
     try { context.registerFunctionTool({ ...tool, shouldRegister: () => bound(getContext()) }); registered.push(tool.name); } catch(e) { console.warn('[Load Private System] tool registration failed', tool.name, e); }
