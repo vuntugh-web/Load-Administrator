@@ -1,34 +1,30 @@
-# Load — Private Instance
+# Load Administrator — Private Companion
 
-A local-first SillyTavern extension built around a persistent, understated Load persona.
+**Version 6.1.0 · full systems entry point**
 
-## Current build
+This extension uses the modular Tavern-wide implementation in `index.js`, not the lightweight standalone prototype.
 
-**6.0.0 — clean rewrite**
+## Included systems
 
-- Replaced the previous entry point and interface with a compact, responsive private console.
-- Local persistent memory, personal notes, activity trail, and visit tracking.
-- Optional context injection, limited to the character card explicitly bound by the user.
-- Subtle / quiet / intense expression profiles.
-- Export and reset of local data.
-- Escaped user content in rendered UI.
+- **Load identity and companion:** persistent mood, diary, letters, secrets, puzzles, lore, stickers, and a floating companion.
+- **Memory and archives:** current-chat scanning, character/persona scanning, archive indexing and analysis, local archive database.
+- **Relationship and personality systems:** relationship profiles/history, gradual personality evolution, habits, preferences, and continuity context.
+- **Tavern observation:** event-based tracking of chats, cards, personas, presets, settings, and generation activity.
+- **Autonomous supervisor:** uses the active SillyTavern model through quiet generation to assess events and decide whether to act.
+- **Tavern controls:** supported actions for cards, personas, chat navigation, appearance, settings, presets, reminders, and Load's own chat, subject to capabilities and policy.
+- **Permissions and audit:** granular capability toggles, action proposals, approval gates, backups for supported destructive operations, and an audit log.
+- **Presence and reminders:** local device/browser time, Tavern visit/absence tracking, and reminders while Tavern is running.
 
-## Install
+## Install / update
 
-Install this repository as a SillyTavern extension from its URL:
+Use the repository URL in SillyTavern's Extensions → Install extension:
 
 `https://github.com/vuntugh-web/Load-Administrator`
 
 Then update the extension and reload SillyTavern.
 
-## Important boundaries
+## Boundaries
 
-This build does not claim unrestricted access to Tavern internals. It does not edit arbitrary character cards, personas, themes, or other chats. Those operations require supported SillyTavern APIs and explicit permission flows; they are not simulated in this release.
+This is not unrestricted access to the phone or operating system. Browser-based tracking cannot see what happens in other apps, and scheduled actions cannot run while SillyTavern is fully closed. Supported Tavern operations depend on the installed SillyTavern version and its available APIs. Dangerous changes are permission-gated; destructive actions are disabled by default in autonomous mode.
 
-The extension runs only while SillyTavern is open. Visit duration is measured from browser-local timestamps; it cannot observe phone activity or run in the background after Tavern is closed.
-
-Data is stored in browser localStorage and is not encrypted. Export a backup before clearing browser data.
-
-## Compatibility
-
-The extension uses the standard SillyTavern extension entry-point import for `getContext`. Runtime compatibility should be checked against the installed SillyTavern version.
+Local memory and archive data are stored in the browser / IndexedDB. Export backups before clearing site data. Do not store API keys or other secrets in Load's memory.
