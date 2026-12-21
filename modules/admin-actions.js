@@ -6,7 +6,8 @@ const EDITABLE_CARD_FIELDS = new Set([
 ]);
 
 export function createAdminActions({storage,privateSpace,capabilities,context,archiveDb}) {
-  const headers=()=>context?.getRequestHeaders?.()||{'Content-Type':'application/json'};
+  const live=()=>globalThis.SillyTavern?.getContext?.()||context;
+  const headers=()=>live()?.getRequestHeaders?.()||{'Content-Type':'application/json'};
   async function post(endpoint,body) {
     const response=await fetch(endpoint,{method:'POST',headers:headers(),body:JSON.stringify(body),cache:'no-cache'});
     if(!response.ok) throw new Error('SillyTavern API '+endpoint+' вернул '+response.status);
@@ -32,7 +33,7 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
   }
   function requirePermission(id){if(!capabilities.allows(id))throw new Error('Полномочие отключено: '+id);}
   function requireString(v,label){if(typeof v!=='string'||!v.trim())throw new Error('Не указано поле: '+label);return v.trim();}
-  function assertKnownCard(avatar){const known=(storage.get().characters||[]).some(x=>x.avatar===avatar)||(context?.characters||[]).some(x=>x?.avatar===avatar);if(!known)throw new Error('Карточка не найдена в текущей Tavern. Обнови список персонажей и повтори действие.');}
+  function assertKnownCard(avatar){const current=live();const known=(storage.get().characters||[]).some(x=>x.avatar===avatar)||(current?.characters||[]).some(x=>x?.avatar===avatar);if(!known)throw new Error('Карточка не найдена в текущей Tavern. Обнови список персонажей и повтори действие.');}
   async function assertKnownChat(avatar,fileName){assertKnownCard(avatar);const list=await post('/api/characters/chats',{avatar_url:avatar,simple:true});const wanted=fileName.replace(/\.jsonl$/i,'')+'.jsonl';if(!Array.isArray(list)||!list.some(x=>x.file_name===wanted))throw new Error('Чат не найден у выбранной карточки. Проверь точное имя и обнови индекс.');}
   async function execute(item) {
     const d=item.details||{};
@@ -47,7 +48,7 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
         await assertKnownChat(avatar,oldName);
         await backupChat(avatar,oldName,false);
         let result;
-        if(String(context?.chatId||'')===oldName && !context?.groupId && typeof context.renameChat==='function') { await context.renameChat(oldName,newName); result={sanitizedFileName:newName}; }
+        if(String(live()?.chatId||'')===oldName && !live()?.groupId && typeof live()?.renameChat==='function') { await live().renameChat(oldName,newName); result={sanitizedFileName:newName}; }
         else result=await post('/api/chats/rename',{is_group:false,avatar_url:avatar,original_file:oldName+'.jsonl',renamed_file:newName+'.jsonl'});
         if(archiveDb){const record=(await archiveDb.all()).find(x=>x.characterAvatar===avatar&&x.fileName===oldName);if(record){await archiveDb.delete(record.id);record.id=avatar+'::'+(result.sanitizedFileName||newName);record.fileName=result.sanitizedFileName||newName;record.indexedAt=Date.now();await archiveDb.put(record);}}
         capabilities.audit('CHAT_RENAMED',{avatar,oldName,newName,backupCreated:true});
@@ -58,7 +59,7 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
         const fileName=requireString(d.fileName,'fileName').replace(/\.jsonl$/i,'');
         if(/[\\\\/]/.test(fileName)) throw new Error('В имени чата запрещены символы пути.');
         await assertKnownChat(avatar,fileName);
-        if(String(context?.chatId||'')===fileName && !context?.groupId) throw new Error('Сначала переключись на другой чат. Нельзя удалять открытый чат через Load.');
+        if(String(live()?.chatId||'')===fileName && !live()?.groupId) throw new Error('Сначала переключись на другой чат. Нельзя удалять открытый чат через Load.');
         await backupChat(avatar,fileName,false);
         await post('/api/chats/delete',{avatar_url:avatar,chatfile:fileName+'.jsonl'});
         if(archiveDb){const record=(await archiveDb.all()).find(x=>x.characterAvatar===avatar&&x.fileName===fileName);if(record)await archiveDb.delete(record.id);}
@@ -69,10 +70,10 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
         requirePermission('cards'); const avatar=requireString(d.avatar_url,'avatar_url');
         assertKnownCard(avatar);
         const newName=requireString(d.newName,'newName').slice(0,100);
-        if(String(context?.characters?.[context?.characterId]?.avatar||'')===avatar) throw new Error('Сначала переключись с этой карточки на другого персонажа.');
+        if(String(live()?.characters?.[live()?.characterId]?.avatar||'')===avatar) throw new Error('Сначала переключись с этой карточки на другого персонажа.');
         await backupCard(avatar);
         const result=await post('/api/characters/rename',{avatar_url:avatar,new_name:newName});
-        await context?.getCharacters?.();
+        await live()?.getCharacters?.();
         const cards=storage.get().characters||[];const cached=cards.find(x=>x.avatar===avatar);if(cached){cached.avatar=result.avatar;cached.name=newName;storage.setCharacters(cards);}
         if(archiveDb){for(const record of await archiveDb.all()){if(record.characterAvatar===avatar){await archiveDb.delete(record.id);record.characterAvatar=result.avatar;record.characterName=newName;record.id=result.avatar+'::'+record.fileName;await archiveDb.put(record);}}}
         capabilities.audit('CARD_RENAMED',{oldAvatar:avatar,newAvatar:result.avatar,newName,backupCreated:true});
@@ -89,7 +90,7 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
         await backupCard(avatar);
         if(typeof d.value!=='string'||d.value.length>100000) throw new Error('Новое значение должно быть текстом до 100 000 символов.');
         await post('/api/characters/edit-attribute',{avatar_url:avatar,ch_name:currentName,field,value:d.value});
-        await context?.getCharacters?.();
+        await live()?.getCharacters?.();
         capabilities.audit('CARD_FIELD_EDITED',{avatar,field,backupCreated:true});
         return {message:'Поле карточки обновлено: '+field,backup:true};
       }
@@ -114,10 +115,10 @@ export function createAdminActions({storage,privateSpace,capabilities,context,ar
         requirePermission('cards'); const avatar=requireString(d.avatar_url,'avatar_url');
         assertKnownCard(avatar);
         if(d.deleteChats===true) throw new Error('Удаление карточки вместе со всеми чатами пока заблокировано. Сначала удали или сохрани чаты отдельно.');
-        if(String(context?.characters?.[context?.characterId]?.avatar||'')===avatar) throw new Error('Сначала переключись с этой карточки на другого персонажа.');
+        if(String(live()?.characters?.[live()?.characterId]?.avatar||'')===avatar) throw new Error('Сначала переключись с этой карточки на другого персонажа.');
         await backupCard(avatar);
         await post('/api/characters/delete',{avatar_url:avatar,delete_chats:false});
-        await context?.getCharacters?.();
+        await live()?.getCharacters?.();
         storage.setCharacters((storage.get().characters||[]).filter(x=>x.avatar!==avatar));
         if(archiveDb){for(const record of await archiveDb.all()){if(record.characterAvatar===avatar)await archiveDb.delete(record.id);}}
         capabilities.audit('CARD_DELETED',{avatar,backupCreated:true,chatsPreserved:true});

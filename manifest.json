@@ -4,7 +4,7 @@
   "js": "index.js",
   "css": "style.css",
   "author": "Load Administrator Project",
-  "version": "4.0.0-alpha.4",
+  "version": "4.1.0-alpha.1",
   "homePage": "https://github.com/vuntugh-web/Load-Administrator",
   "auto_update": true,
   "minimum_client_version": "1.12.0",
