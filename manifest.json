@@ -6,5 +6,6 @@
   "author": "vuntugh-web",
   "version": "6.1.0",
   "homePage": "https://github.com/vuntugh-web/Load-Administrator",
-  "auto_update": true
+  "auto_update": true,
+  "generate_interceptor": "loadAdminGenerateInterceptor"
 }
