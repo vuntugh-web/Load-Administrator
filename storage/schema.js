@@ -26,10 +26,46 @@ function normalize(input) {
 }
 
 export function initStorage() {
+  const migrateLegacy = () => {
+    const current = localStorage.getItem(KEY);
+    if (current) return normalize(JSON.parse(current));
+    const target = empty();
+    const importList = (value, category) => Array.isArray(value) ? value.slice(0, 200).map(item => ({
+      id: String(item.id || crypto.randomUUID()),
+      category: String(item.category || category),
+      text: String(item.text || '').slice(0, 3000),
+      createdAt: Number(item.at || item.createdAt) || Date.now()
+    })) : [];
+    try {
+      const legacy = JSON.parse(localStorage.getItem('load-administrator:v6') || 'null');
+      if (legacy && typeof legacy === 'object') {
+        target.memories.push(...importList(legacy.memories, 'наблюдение'));
+        target.journal.push(...importList(legacy.observations, 'личная заметка'));
+        target.journal.push(...importList(legacy.journal, 'дневник'));
+        if (legacy.mood) target.state.mood = String(legacy.mood).slice(0, 80);
+        target.state.lastVisit = Number(legacy.lastVisit) || null;
+        target.events.push(...importList(legacy.events, 'событие').map(x => ({type:'LEGACY_EVENT',timestamp:x.createdAt,summary:x.text})));
+      }
+    } catch (error) { console.warn('[Load Administrator] v6 local data migration skipped:', error); }
+    try {
+      const legacy = JSON.parse(localStorage.getItem('load-private-system-v1') || 'null');
+      if (legacy && typeof legacy === 'object') {
+        target.memories.push(...importList(legacy.memories, 'наблюдение'));
+        target.journal.push(...importList(legacy.journal, 'дневник'));
+        if (legacy.mood) target.state.mood = String(legacy.mood).slice(0, 80);
+        if (legacy.boundAvatar) target.identity.boundAvatar = String(legacy.boundAvatar);
+      }
+    } catch (error) { console.warn('[Load Administrator] private data migration skipped:', error); }
+    localStorage.setItem(KEY, JSON.stringify(normalize(target)));
+    return normalize(target);
+  };
   const read = () => {
     try { return normalize(JSON.parse(localStorage.getItem(KEY) || 'null')); }
-    catch { return empty(); }
+    catch { return migrateLegacy(); }
   };
+  if (!localStorage.getItem(KEY)) {
+    try { migrateLegacy(); } catch (error) { console.warn('[Load Administrator] Migration failed:', error); }
+  }
   const write = data => localStorage.setItem(KEY, JSON.stringify(normalize(data)));
   return {
     get: read,
