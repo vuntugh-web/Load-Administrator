@@ -1,8 +1,21 @@
 # Load Administrator — Autonomous Personality System
 
-**Version 4.0.0-alpha.4 · Expanded systems preview**
+**Version 4.1.0-alpha.1 · Real Tavern control plane preview**
 
 Load Administrator is a local-first SillyTavern extension for a bound Load character. It combines persistent local memory, Tavern-wide event observation, autonomous decisions and supported administrative actions. It uses the model currently selected in SillyTavern through the built-in quiet-generation path; there is no separate API key or endpoint.
+
+## v4.1 — real Tavern control plane
+
+The 4.1 line focuses on making the registered model tools reach actual SillyTavern operations rather than exposing dashboard-only controls. The bound Load model can now use direct actions to:
+
+- Edit its own bound character card and other character cards through the SillyTavern character API.
+- Open a selected character chat and leave a separate Load interjection in a specified chat, not only the currently active one.
+- Create and update native SillyTavern personas, including descriptions and titles.
+- Change non-secret values in supported settings scopes (`powerUserSettings`, `extensionSettings`, `chatCompletionSettings`, `textCompletionSettings`).
+- Open supported Tavern interface drawers and sections.
+- Rename cards and chats directly; deleting cards and chats creates an approval request instead of deleting immediately.
+
+These controls require a bound Load card and a model/provider that supports SillyTavern function tools. Actions still depend on the APIs exposed by the installed SillyTavern version. Secret settings are blocked; arbitrary code execution, access to the phone/OS, and work while Tavern is closed are not provided.
 
 ## v4 development direction
 
@@ -52,7 +65,7 @@ A passing JavaScript syntax or unit-test run does not replace testing inside the
 
 ## Installation
 
-For now, use the stable `main` branch for normal use. To test v4 alpha.4, install/update from the branch `v4/full-system-expansion` using SillyTavern's Git extension updater, then refresh Tavern. Bind the Load card before enabling autonomous decisions.
+To test v4.1 alpha, install/update from the branch `v4.1-real-control-plane` using SillyTavern's Git extension updater, then refresh Tavern. Bind the Load card and use a model/provider with function-tool support. This is an alpha build and needs runtime testing in the user's SillyTavern installation.
 
 Repository: https://github.com/vuntugh-web/Load-Administrator
 
